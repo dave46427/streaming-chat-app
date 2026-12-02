@@ -22,6 +22,24 @@ const DIST_FOLDER = path.join(__dirname, "dist");
 const WEBSITE_FILE = path.join(__dirname, "public", "website.html");
 
 const EULER_API_KEY = process.env.EULER_API_KEY || process.env.TIKTOK_SIGN_API_KEY || "";
+
+const TIKTOK_CLIENT_KEY = String(process.env.TIKTOK_CLIENT_KEY || "").trim();
+const TIKTOK_CLIENT_SECRET = String(process.env.TIKTOK_CLIENT_SECRET || "").trim();
+
+const TIKTOK_REDIRECT_URI =
+  process.env.TIKTOK_REDIRECT_URI ||
+  "https://streaming-chat-app-production-dc88.up.railway.app/auth/tiktok/callback";
+
+const tiktokLoginStates = new Map();
+
+let tiktokAccount = {
+  authorised: false,
+  username: "",
+  displayName: "",
+  accessToken: "",
+  refreshToken: "",
+  error: ""
+};
 const MIXCLOUD_CLIENT_ID = String(process.env.MIXCLOUD_CLIENT_ID || "").trim();
 const MIXCLOUD_CLIENT_SECRET = String(process.env.MIXCLOUD_CLIENT_SECRET || "").trim();
 const MIXCLOUD_REDIRECT_URI = process.env.MIXCLOUD_REDIRECT_URI ||
@@ -1230,6 +1248,144 @@ app.post("/api/kick/send-message", async (request, response) => {
   }
 });
 
+app.get("/auth/tiktok", (request, response) => {
+  if (!TIKTOK_CLIENT_KEY || !TIKTOK_CLIENT_SECRET) {
+    return response.status(503).json({
+      ok: false,
+      error: "TikTok Login Kit is not configured on DavaBridge."
+    });
+  }
+
+  const state = crypto.randomBytes(32).toString("hex");
+  tiktokLoginStates.set(state, Date.now());
+
+  const loginUrl = new URL("https://www.tiktok.com/v2/auth/authorize/");
+
+  loginUrl.searchParams.set("client_key", TIKTOK_CLIENT_KEY);
+  loginUrl.searchParams.set("response_type", "code");
+  loginUrl.searchParams.set(
+    "scope",
+    "user.info.basic,user.info.profile"
+  );
+  loginUrl.searchParams.set("redirect_uri", TIKTOK_REDIRECT_URI);
+  loginUrl.searchParams.set("state", state);
+
+  return response.redirect(loginUrl.toString());
+});
+
+app.get("/auth/tiktok/callback", async (request, response) => {
+  const code = String(request.query.code || "");
+  const state = String(request.query.state || "");
+
+  if (!code || !state || !tiktokLoginStates.has(state)) {
+    return response.redirect(
+      "/?tiktok=error&message=" +
+      encodeURIComponent("TikTok login could not be verified.")
+    );
+  }
+
+  tiktokLoginStates.delete(state);
+
+  try {
+    const tokenResponse = await fetch(
+      "https://open.tiktokapis.com/v2/oauth/token/",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type":
+            "application/x-www-form-urlencoded;charset=UTF-8"
+        },
+        body: new URLSearchParams({
+          client_key: TIKTOK_CLIENT_KEY,
+          client_secret: TIKTOK_CLIENT_SECRET,
+          code,
+          grant_type: "authorization_code",
+          redirect_uri: TIKTOK_REDIRECT_URI
+        }).toString()
+      }
+    );
+
+    const tokenData = await tokenResponse.json();
+
+    if (!tokenResponse.ok || !tokenData.access_token) {
+      throw new Error(
+        tokenData.error_description ||
+        "TikTok did not return an access token."
+      );
+    }
+
+    const profileResponse = await fetch(
+      "https://open.tiktokapis.com/v2/user/info/?fields=open_id,display_name,username",
+      {
+        headers: {
+          Authorization: `Bearer ${tokenData.access_token}`
+        }
+      }
+    );
+
+    const profileData = await profileResponse.json();
+
+    if (!profileResponse.ok) {
+      throw new Error("TikTok account details could not be loaded.");
+    }
+
+    const user = profileData?.data?.user || {};
+    const username = cleanTikTokUsername(user.username);
+
+    if (!username) {
+      throw new Error(
+        "TikTok did not return the account username."
+      );
+    }
+
+    tiktokAccount = {
+      authorised: true,
+      username,
+      displayName: repairMojibake(
+        user.display_name || username
+      ),
+      accessToken: String(tokenData.access_token || ""),
+      refreshToken: String(tokenData.refresh_token || ""),
+      error: ""
+    };
+
+    await connectTikTok(null, username);
+
+    return response.redirect("/?tiktok=connected");
+
+  } catch (error) {
+
+    const message =
+      error instanceof Error
+        ? error.message
+        : "TikTok could not be connected.";
+
+    console.error("TikTok OAuth error:", message);
+
+    tiktokAccount.error = message;
+
+    return response.redirect(
+      "/?tiktok=error&message=" +
+      encodeURIComponent(message)
+    );
+  }
+});
+
+app.get("/api/tiktok/status", (request, response) => {
+  response.json({
+    ok: true,
+    authorised: tiktokAccount.authorised,
+    connected: tiktokConnected,
+    username: tiktokAccount.username,
+    displayName: tiktokAccount.displayName,
+    status: tiktokConnected
+      ? `Listening to @${tiktokAccount.username}'s TikTok LIVE`
+      : tiktokAccount.authorised
+        ? `TikTok connected as @${tiktokAccount.username}`
+        : tiktokAccount.error || "Not connected"
+  });
+});
+
 app.get(["/website", "/website.html"], (request, response, next) => {
   response.sendFile(WEBSITE_FILE, (error) => { if (error) next(error); });
 });
@@ -1546,6 +1702,7 @@ server.listen(PORT, "0.0.0.0", () => {
   console.log(`DavaBridge server is running on port ${PORT}`);
   if (facebookConnection.connected) startFacebookPolling();
 });
+
 
 
 
