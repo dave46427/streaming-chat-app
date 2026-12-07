@@ -1375,7 +1375,41 @@ if (data.type === "tiktok_gift") {
     };
   }, []);
   const connectTikTok = () => { tiktokManualDisconnectRef.current = false; sessionStorage.setItem("streambridge_setup_in_progress", "true"); sessionStorage.removeItem("streambridge_setup_complete"); setTiktokStatus("Opening secure TikTok sign-in..."); window.location.href = window.location.hostname === "localhost" ? "http://localhost:3000/auth/tiktok" : "/auth/tiktok"; };
-  const disconnectTikTok = () => { tiktokManualDisconnectRef.current = true; clearTimeout(tiktokReconnectTimerRef.current); if (tiktokSocketRef.current?.readyState === WebSocket.OPEN) tiktokSocketRef.current.send(JSON.stringify({ type: "disconnect_tiktok" })); setTiktokConnected(false); setTiktokStatus("Not connected"); };
+  const disconnectTikTok = async () => {
+    tiktokManualDisconnectRef.current = true;
+    clearTimeout(tiktokReconnectTimerRef.current);
+
+    setTiktokStatus("Disconnecting TikTok...");
+
+    try {
+      const response = await fetch("/api/tiktok/disconnect", {
+        method: "POST",
+        credentials: "same-origin"
+      });
+
+      const data = await response.json();
+
+      if (!response.ok || !data.ok) {
+        throw new Error(
+          data.error || "TikTok could not be disconnected."
+        );
+      }
+
+      localStorage.removeItem("tiktok_username");
+
+      setTiktokUsername("");
+      setTiktokConnected(false);
+      setTiktokViewers(0);
+      setTiktokLikes(0);
+      setTiktokStatus("Not connected");
+    } catch (error) {
+      setTiktokStatus(
+        error instanceof Error
+          ? error.message
+          : "TikTok could not be disconnected."
+      );
+    }
+  };
   const connectTwitch = () => { sessionStorage.setItem("streambridge_setup_in_progress", "true"); sessionStorage.removeItem("streambridge_setup_complete"); sessionStorage.removeItem("youtube_oauth_pending"); const redirectUri = window.location.origin + "/"; window.location.href = "https://id.twitch.tv/oauth2/authorize" + "?response_type=token" + `&client_id=${TWITCH_CLIENT_ID}` + `&redirect_uri=${encodeURIComponent(redirectUri)}` + "&scope=user%3Aread%3Achat+user%3Awrite%3Achat&force_verify=true"; };
   const connectYouTube = () => { sessionStorage.setItem("streambridge_setup_in_progress", "true"); sessionStorage.removeItem("streambridge_setup_complete"); const state = crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`; sessionStorage.setItem("youtube_oauth_pending", "true"); sessionStorage.setItem("youtube_oauth_state", state); const params = new URLSearchParams({ client_id: YOUTUBE_CLIENT_ID, redirect_uri: getYouTubeRedirectUri(), response_type: "token", scope: YOUTUBE_SCOPE, include_granted_scopes: "true", state, prompt: "consent" }); window.location.href = `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`; };
   const disconnectYouTube = () => { sessionStorage.removeItem("youtube_access_token"); sessionStorage.removeItem("youtube_oauth_pending"); sessionStorage.removeItem("youtube_oauth_state"); setYoutubeConnected(false); setYoutubeLiveChatId(""); setYoutubeStatus("Not connected"); clearTimeout(youtubePollTimerRef.current); };
@@ -2071,7 +2105,7 @@ const sendTwitchMessage = async (textOverride) => { const text = (textOverride ?
                 
                 <div style={{ color: "#94a3b8", fontSize: ".78rem", marginTop: 7 }}>{tiktokStatus}</div>
               </div>
-              {tiktokConnected ? <div style={badge(true)}>CONNECTED</div> : <button type="button" onClick={connectTikTok} style={connectionButton}>CONNECT</button>}
+              {tiktokConnected ? <button type="button" onClick={disconnectTikTok} style={connectionButton}>DISCONNECT</button> : <button type="button" onClick={connectTikTok} style={connectionButton}>CONNECT</button>}
             </article>
 
             <article style={platformCard}>
@@ -2750,6 +2784,8 @@ const homeCard = {
     </main>
   );
 }
+
+
 
 
 
