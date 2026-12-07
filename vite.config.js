@@ -1,4 +1,4 @@
-import { defineConfig } from "vite";
+﻿import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
 
@@ -56,7 +56,8 @@ export default defineConfig({
   server: {
     allowedHosts: [
       "streaming-chat-app-tu3j.onrender.com",
-      "streaming-chat-app-production-dc88.up.railway.app"
+      "streaming-chat-app-production-dc88.up.railway.app",
+      "streaming-chat-app-production-a77177aa.up.railway.app"
     ],
 
     proxy: {
