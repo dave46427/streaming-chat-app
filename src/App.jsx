@@ -271,7 +271,7 @@ function LiveChatScreen({ t, messages, onBack, messageText, setMessageText, onSe
               placeItems: "center",
               pointerEvents: "none",
               background: "radial-gradient(circle, rgba(124,58,237,.25), transparent 58%)",
-              animation: `davabridgeGiftEnter .7s cubic-bezier(.15,.9,.25,1.3) both, davabridgeGiftLeave .8s ease-in ${Math.max(0.7, Number(giftAlert.duration || 7) - 0.8)}s both`
+              animation: `davabridgeGiftEnter .7s cubic-bezier(.15,.9,.25,1.3) both, davabridgeGiftLeave .8s ease-in ${Math.max(0.7, 5 - 0.8)}s both`
             }}
           >
             <div style={{ position: "relative", width: "min(520px, 88%)", textAlign: "center" }}>
@@ -343,7 +343,7 @@ function LiveChatScreen({ t, messages, onBack, messageText, setMessageText, onSe
                     borderRadius: "50%",
                     background: "radial-gradient(circle, rgba(255,255,255,.92), rgba(148,163,184,.58) 48%, transparent 72%)",
                     filter: "blur(5px)",
-                    animation: `davabridgeSmoke .8s ease-out ${Math.max(0.7, Number(giftAlert.duration || 7) - 0.8)}s both`
+                    animation: `davabridgeSmoke .8s ease-out ${Math.max(0.7, 5 - 0.8)}s both`
                   }}
                 />
               ))}
@@ -474,7 +474,56 @@ export default function App() {
   const [highContrast, setHighContrast] = useState(() => localStorage.getItem("streambridge_high_contrast") === "true");
   const themedPageBackground = highContrast ? "#000" : `radial-gradient(circle at 50% 5%, ${lighterAccent}55 0%, ${accentColor}33 30%, ${themeBackground} 72%)`;
   const [announceMessages, setAnnounceMessages] = useState(() => localStorage.getItem("streambridge_announce_messages") === "true");
+  const [uiSoundsEnabled, setUiSoundsEnabled] = useState(() =>
+    localStorage.getItem("davabridge_ui_sounds") === "true"
+  );
   const [chatBackground, setChatBackground] = useState(() => localStorage.getItem("streambridge_chat_background") || "");
+
+  useEffect(() => {
+    if (!uiSoundsEnabled) return;
+
+    const playUiClick = (event) => {
+      const button = event.target.closest?.("button");
+      if (!button || button.disabled) return;
+
+      try {
+        const AudioContextClass =
+          window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return;
+
+        const context = new AudioContextClass();
+        const oscillator = context.createOscillator();
+        const gain = context.createGain();
+
+        oscillator.type = "sine";
+        oscillator.frequency.setValueAtTime(520, context.currentTime);
+        oscillator.frequency.exponentialRampToValueAtTime(
+          360,
+          context.currentTime + 0.055
+        );
+
+        gain.gain.setValueAtTime(0.035, context.currentTime);
+        gain.gain.exponentialRampToValueAtTime(
+          0.0001,
+          context.currentTime + 0.06
+        );
+
+        oscillator.connect(gain);
+        gain.connect(context.destination);
+
+        oscillator.start();
+        oscillator.stop(context.currentTime + 0.06);
+
+        oscillator.onended = () => context.close().catch(() => {});
+      } catch {}
+    };
+
+    document.addEventListener("click", playUiClick);
+
+    return () => {
+      document.removeEventListener("click", playUiClick);
+    };
+  }, [uiSoundsEnabled]);
   const [twitchMessageColor, setTwitchMessageColor] = useState(() => localStorage.getItem("streambridge_twitch_message_color") || "#9146ff");
   const [youtubeMessageColor, setYoutubeMessageColor] = useState(() => localStorage.getItem("streambridge_youtube_message_color") || "#ff0033");
   const [tiktokMessageColor, setTiktokMessageColor] = useState(() => localStorage.getItem("streambridge_tiktok_message_color") || "#25f4ee");
@@ -531,6 +580,9 @@ const [youtubeViewers, setYoutubeViewers] = useState(0); const [facebookConnecte
 
   const [messages, setMessages] = useState([]); const [chatInput, setChatInput] = useState(""); const [sendTarget, setSendTarget] = useState("twitch"); const [platforms, setPlatforms] = useState(defaults); const [live, setLive] = useState(false); const [showLiveChat, setShowLiveChat] = useState(false);
   const [giftAlert, setGiftAlert] = useState(null);
+  const [giftAlertsEnabled, setGiftAlertsEnabled] = useState(() =>
+    localStorage.getItem("davabridge_gift_alerts_enabled") !== "false"
+  );
   const [giftSoundPreset, setGiftSoundPreset] = useState(() =>
     localStorage.getItem("streambridge_gift_sound_preset") || "neon"
   );
@@ -967,10 +1019,7 @@ const [youtubeViewers, setYoutubeViewers] = useState(0); const [facebookConnecte
 
     playGiftAlertSound();
 
-    const alertDuration = Math.min(
-      10,
-      Math.max(2, Number(giftSoundDuration || 7))
-    );
+    const alertDuration = 5;
 
     giftAlertTimerRef.current = window.setTimeout(() => {
       setGiftAlert(null);
@@ -2495,7 +2544,8 @@ const homeCard = {
               <legend><b>Accessibility</b></legend>
               <label><input type="checkbox" checked={largeText} onChange={(event) => { setLargeText(event.target.checked); localStorage.setItem("streambridge_large_text", String(event.target.checked)); }} /> Large text</label><br />
               <label><input type="checkbox" checked={highContrast} onChange={(event) => { setHighContrast(event.target.checked); localStorage.setItem("streambridge_high_contrast", String(event.target.checked)); }} /> High contrast</label><br />
-              <label><input type="checkbox" checked={announceMessages} onChange={(event) => { setAnnounceMessages(event.target.checked); localStorage.setItem("streambridge_announce_messages", String(event.target.checked)); }} /> Read new chat messages aloud</label>
+              <label><input type="checkbox" checked={announceMessages} onChange={(event) => { setAnnounceMessages(event.target.checked); localStorage.setItem("streambridge_announce_messages", String(event.target.checked)); }} /> Read new chat messages aloud</label><br />
+              <label><input type="checkbox" checked={uiSoundsEnabled} onChange={(event) => { setUiSoundsEnabled(event.target.checked); localStorage.setItem("davabridge_ui_sounds", String(event.target.checked)); }} /> UI Sounds (button clicks)</label><br />
             </fieldset>
 
             <fieldset style={{ borderRadius: 14, border: `1px solid ${accentColor}66`, padding: 16 }}>
@@ -2634,27 +2684,6 @@ const homeCard = {
                 </label>
 
                 <label style={{ display: "grid", gap: 7 }}>
-                  <b>Gift & sound duration: {giftSoundDuration.toFixed(1)} sec</b>
-
-                  <input
-                    type="range"
-                    min="2"
-                    max="10"
-                    step="0.1"
-                    value={giftSoundDuration}
-                    onChange={(event) => {
-                      const value = Number(event.target.value);
-                      setGiftSoundDuration(value);
-                      localStorage.setItem(
-                        "streambridge_gift_sound_duration",
-                        String(value)
-                      );
-                    }}
-                    style={{ width: "100%", accentColor }}
-                  />
-                </label>
-
-                <label style={{ display: "grid", gap: 7 }}>
                   <b>Fade in: {giftSoundFadeIn.toFixed(1)} sec</b>
 
                   <input
@@ -2696,6 +2725,21 @@ const homeCard = {
                   />
                 </label>
 
+                <label style={{ display: "flex", alignItems: "center", gap: 10, fontWeight: 900 }}>
+                  <input
+                    type="checkbox"
+                    checked={giftAlertsEnabled}
+                    onChange={(event) => {
+                      setGiftAlertsEnabled(event.target.checked);
+                      localStorage.setItem(
+                        "davabridge_gift_alerts_enabled",
+                        String(event.target.checked)
+                      );
+                      if (!event.target.checked) setGiftAlert(null);
+                    }}
+                  />
+                  Gift Alerts ON/OFF
+                </label>
                 <label style={{
                   display: "flex",
                   alignItems: "center",
@@ -2773,7 +2817,7 @@ const homeCard = {
                 }}>
                   Preview Sound plays only the selected sound. Test Full
                   Gift Alert opens Combined Chat and runs the complete
-                  seven-second gift animation behind the chat messages.
+                  five-second gift animation behind the chat messages.
                 </div>
               </div>
             </fieldset>
@@ -2784,6 +2828,10 @@ const homeCard = {
     </main>
   );
 }
+
+
+
+
 
 
 
