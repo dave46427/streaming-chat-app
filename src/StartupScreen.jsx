@@ -6,7 +6,7 @@ export default function StartupScreen({ onContinue, onSkipSetup }) {
   useEffect(() => {
     const timer = setTimeout(() => {
       setReady(true);
-    }, 6500);
+    }, 3400);
 
     return () => clearTimeout(timer);
   }, []);
@@ -35,7 +35,9 @@ export default function StartupScreen({ onContinue, onSkipSetup }) {
           max-width: none !important;
           min-width: 100vw !important;
           height: 100vh !important;
+          height: 100dvh !important;
           min-height: 100vh !important;
+          min-height: 100dvh !important;
           margin: 0 !important;
           padding: 0 !important;
           overflow: hidden !important;
@@ -50,6 +52,7 @@ export default function StartupScreen({ onContinue, onSkipSetup }) {
           inset: 0 !important;
           width: 100vw !important;
           height: 100vh !important;
+          height: 100dvh !important;
           margin: 0 !important;
           padding: 0 !important;
           overflow: hidden;
@@ -64,8 +67,9 @@ export default function StartupScreen({ onContinue, onSkipSetup }) {
           inset: 0;
           width: 100vw;
           height: 100vh;
+          height: 100dvh;
           overflow: hidden;
-          background-image: url("/streambridge-welcome-new.png");
+          background-image: url("/davabridge-welcome-new.png");
           background-position: center center;
           background-repeat: no-repeat;
           background-size: contain;
@@ -145,27 +149,19 @@ export default function StartupScreen({ onContinue, onSkipSetup }) {
 
           animation:
             sbBridgeConnect
-            5.2s
-            ease-in-out
-            0.5s
+            3s
+            linear
+            .25s
             forwards;
         }
 
         @keyframes sbBridgeConnect {
-          0% {
-            opacity: 0;
+          from {
+            opacity: .12;
             transform: scaleX(0);
           }
 
-          15% {
-            opacity: 0.35;
-          }
-
-          65% {
-            opacity: 0.75;
-          }
-
-          100% {
+          to {
             opacity: 1;
             transform: scaleX(1);
           }
@@ -222,10 +218,10 @@ export default function StartupScreen({ onContinue, onSkipSetup }) {
           pointer-events: none;
 
           animation:
-            sbBrandAppears
-            2.2s
-            ease-out
-            2.6s
+            sbBrandCrossBridge
+            4.8s
+            cubic-bezier(.22,.8,.28,1)
+            0.6s
             forwards;
         }
 
@@ -241,44 +237,27 @@ export default function StartupScreen({ onContinue, onSkipSetup }) {
 
           color: transparent;
           -webkit-text-fill-color: transparent;
-
-          /*
-            DAVABRIDGE stays blue normally.
-
-            The narrow coloured area moves across the word:
-            Facebook blue
-            Kick green
-            YouTube red
-            Mixcloud blue
-            Twitch purple
-          */
           background-image: linear-gradient(
             90deg,
-
-            #4eb5e8 0%,
-            #4eb5e8 34%,
-
-            #1877f2 40%,
-            #53fc18 43%,
-            #ff0000 46%,
-            #168eea 49%,
-            #9146ff 52%,
-
-            #4eb5e8 58%,
-            #4eb5e8 100%
+            #38bdf8 0%,
+            #67e8f9 20%,
+            #ffffff 42%,
+            #8b5cf6 64%,
+            #22d3ee 82%,
+            #38bdf8 100%
           );
 
-          background-size: 400% 100%;
-          background-position: 0% 50%;
+          background-size: 220% 100%;
+          background-position: 100% 50%;
 
           -webkit-background-clip: text;
           background-clip: text;
 
           animation:
-            sbPlatformSweep
-            9s
+            sbDavaBridgeGlow
+            5s
             ease-in-out
-            4.5s
+            5.4s
             infinite;
 
           filter:
@@ -292,7 +271,15 @@ export default function StartupScreen({ onContinue, onSkipSetup }) {
             drop-shadow(0 0 18px rgba(37, 99, 235, 0.28));
         }
 
-        @keyframes sbPlatformSweep { 0% { background-position: 100% 50%; } 5% { background-position: 100% 50%; } 90% { background-position: 0% 50%; } 100% { background-position: 0% 50%; } }
+        @keyframes sbDavaBridgeGlow {
+          0%, 100% {
+            background-position: 100% 50%;
+          }
+
+          50% {
+            background-position: 0% 50%;
+          }
+        } 5% { background-position: 100% 50%; } 90% { background-position: 0% 50%; } 100% { background-position: 0% 50%; } }
 
 
         .sb-tagline {
@@ -331,30 +318,53 @@ export default function StartupScreen({ onContinue, onSkipSetup }) {
             0 0 30px #8b5cf6;
         }
 
-        @keyframes sbBrandAppears {
+        @keyframes sbBrandCrossBridge {
           0% {
             opacity: 0;
-
             transform:
-              translate(-50%, -45%)
-              scale(0.88);
-
-            filter: blur(8px);
+              translate(-145%, 28%)
+              scale(0.62);
+            filter: blur(8px) brightness(.65);
           }
 
-          55% {
+          12% {
             opacity: 1;
-            filter: blur(0);
+          }
+
+          40% {
+            opacity: 1;
+            transform:
+              translate(-95%, 12%)
+              scale(0.72);
+            filter: blur(1px) brightness(1.05);
+          }
+
+          72% {
+            opacity: 1;
+            transform:
+              translate(-62%, -18%)
+              scale(0.88);
+            filter:
+              blur(0)
+              brightness(1.22)
+              drop-shadow(0 0 14px rgba(34,211,238,.55));
+          }
+
+          88% {
+            opacity: 1;
+            transform:
+              translate(-47%, -52%)
+              scale(1.04);
           }
 
           100% {
             opacity: 1;
-
             transform:
               translate(-50%, -50%)
               scale(1);
-
-            filter: blur(0);
+            filter:
+              blur(0)
+              brightness(1);
           }
         }
 
@@ -366,7 +376,14 @@ export default function StartupScreen({ onContinue, onSkipSetup }) {
 
           transform: translateX(-50%);
 
-          width: min(330px, calc(100vw - 32px));
+          width: min(
+            330px,
+            calc(
+              100vw -
+              max(16px, env(safe-area-inset-left, 0px)) -
+              max(16px, env(safe-area-inset-right, 0px))
+            )
+          );
 
           display: flex;
           flex-direction: column;
@@ -450,6 +467,143 @@ export default function StartupScreen({ onContinue, onSkipSetup }) {
           outline-offset: 4px;
         }
 
+        /* DAVABRIDGE ORIGINAL BRIDGE-CROSSING ANIMATION */
+
+        .sb-brand {
+          opacity: 0;
+
+          animation:
+            sbDavaBridgeDepth 3s linear .25s forwards;
+        }
+
+        .sb-brand-title {
+          background-image: linear-gradient(
+            90deg,
+            #38bdf8 0%,
+            #67e8f9 20%,
+            #ffffff 42%,
+            #8b5cf6 64%,
+            #22d3ee 82%,
+            #38bdf8 100%
+          );
+
+          background-size: 220% 100%;
+          background-position: 100% 50%;
+
+          -webkit-background-clip: text;
+          background-clip: text;
+          color: transparent;
+          -webkit-text-fill-color: transparent;
+
+          animation:
+            sbDavaBridgeNeon
+            3.2s
+            ease-in-out
+            infinite;
+
+          filter:
+            drop-shadow(0 0 6px rgba(103,232,249,.75))
+            drop-shadow(0 0 16px rgba(34,211,238,.45))
+            drop-shadow(0 8px 10px rgba(0,0,0,.72));
+        }
+
+        .sb-tagline,
+        .sb-brand-line {
+          opacity: 0;
+
+          animation:
+            sbWelcomeDetails
+            .55s
+            ease-out
+            3.0s
+            forwards;
+        }
+
+        @keyframes sbDavaBridgeDepth {
+          from {
+            opacity: 0;
+            transform:
+              translate3d(-50%, -50%, 0)
+              scale(.18);
+          }
+
+          to {
+            opacity: 1;
+            transform:
+              translate3d(-50%, -50%, 0)
+              scale(1);
+          }
+        }
+
+        @keyframes sbDavaBridgeNeon {
+          0%,
+          100% {
+            background-position: 100% 50%;
+          }
+
+          50% {
+            background-position: 0% 50%;
+          }
+        }
+
+        @keyframes sbWelcomeDetails {
+          0% {
+            opacity: 0;
+            transform: translateY(8px);
+          }
+
+          100% {
+            opacity: 1;
+            transform: translateY(0);
+          }
+        }
+        /* MATCHING DAVABRIDGE GLOW MOTION */
+
+        .sb-bridge-light {
+          left: 50%;
+          right: auto;
+          bottom: 24%;
+          width: 100%;
+          height: 26%;
+
+          transform-origin: center center;
+
+          background: radial-gradient(
+            ellipse at center,
+            rgba(255,255,255,.24) 0%,
+            rgba(103,232,249,.30) 20%,
+            rgba(34,211,238,.24) 42%,
+            rgba(139,92,246,.17) 65%,
+            transparent 78%
+          );
+
+          filter:
+            blur(14px)
+            drop-shadow(0 0 16px rgba(34,211,238,.45));
+
+          animation:
+            sbGlowApproach
+            3s
+            linear
+            .25s
+            forwards;
+        }
+
+        @keyframes sbGlowApproach {
+          from {
+            opacity: .10;
+            transform:
+              translate3d(-50%, 0, 0)
+              scale(.18);
+          }
+
+          to {
+            opacity: 1;
+            transform:
+              translate3d(-50%, 0, 0)
+              scale(1);
+          }
+        }
         @media (max-width: 700px) {
           .sb-scene {
             background-position: center center;
@@ -472,7 +626,10 @@ export default function StartupScreen({ onContinue, onSkipSetup }) {
           }
 
           .sb-actions {
-            bottom: 4%;
+            bottom: max(
+              4%,
+              calc(env(safe-area-inset-bottom, 0px) + 10px)
+            );
           }
 
           .sb-continue {
@@ -547,5 +704,16 @@ export default function StartupScreen({ onContinue, onSkipSetup }) {
     </main>
   );
 }
+
+
+
+
+
+
+
+
+
+
+
 
 

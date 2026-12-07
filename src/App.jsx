@@ -179,9 +179,9 @@ function LiveChatScreen({ t, messages, onBack, messageText, setMessageText, onSe
   return (
     <main style={{ minHeight: "100vh", background: highContrast ? "#000" : (theme === "light" ? "#eef2ff" : "#0b1020"), color: highContrast ? "#fff" : (theme === "light" ? "#111827" : "white"), padding: "clamp(8px, 1.5vw, 14px)", fontSize: largeText ? "125%" : "100%", fontFamily: "Arial, sans-serif", boxSizing: "border-box" }}>
       <a href="#chat-messages" style={{ position: "absolute", left: 8, top: 8, padding: 8, background: "#fff", color: "#000", transform: "translateY(-150%)" }} onFocus={(e) => { e.currentTarget.style.transform = "translateY(0)"; }} onBlur={(e) => { e.currentTarget.style.transform = "translateY(-150%)"; }}>{lt("skipToChat")}</a>
-      <header style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, marginBottom: 8, flexWrap: "wrap" }}>
+      <header style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, marginBottom: 12, flexWrap: "wrap" }}>
         <button type="button" onClick={onBack} style={liveButtonStyle}>{lt("backToSettings")}</button>
-        <div style={{ fontWeight: 800, fontSize: "1.15rem" }}>DAVABRIDGE LIVE</div>
+        <div style={{ fontWeight: 800, fontSize: "1.08rem" }}>DAVABRIDGE • LIVE</div>
         <div style={{ color: "#70f0a0", fontWeight: 700 }}>{lt("liveChat")}</div>
 <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
   <label style={{ ...liveButtonStyle, background: accentColor, display: "inline-block" }}>
@@ -1374,7 +1374,7 @@ if (data.type === "tiktok_gift") {
       cancelled = true;
     };
   }, []);
-  const connectTikTok = () => { tiktokManualDisconnectRef.current = false; const username = tiktokUsername.trim().replace(/^@/, ""); if (!username) return setTiktokStatus("Enter a TikTok username first."); if (!tiktokSocketRef.current || tiktokSocketRef.current.readyState !== WebSocket.OPEN) return setTiktokStatus("TikTok server is not ready. Try again in a moment."); localStorage.setItem("tiktok_username", username); setTiktokUsername(username); setTiktokStatus(`Connecting to @${username}...`); tiktokSocketRef.current.send(JSON.stringify({ type: "connect_tiktok", username })); };
+  const connectTikTok = () => { tiktokManualDisconnectRef.current = false; sessionStorage.setItem("streambridge_setup_in_progress", "true"); sessionStorage.removeItem("streambridge_setup_complete"); setTiktokStatus("Opening secure TikTok sign-in..."); window.location.href = window.location.hostname === "localhost" ? "http://localhost:3000/auth/tiktok" : "/auth/tiktok"; };
   const disconnectTikTok = () => { tiktokManualDisconnectRef.current = true; clearTimeout(tiktokReconnectTimerRef.current); if (tiktokSocketRef.current?.readyState === WebSocket.OPEN) tiktokSocketRef.current.send(JSON.stringify({ type: "disconnect_tiktok" })); setTiktokConnected(false); setTiktokStatus("Not connected"); };
   const connectTwitch = () => { sessionStorage.setItem("streambridge_setup_in_progress", "true"); sessionStorage.removeItem("streambridge_setup_complete"); sessionStorage.removeItem("youtube_oauth_pending"); const redirectUri = window.location.origin + "/"; window.location.href = "https://id.twitch.tv/oauth2/authorize" + "?response_type=token" + `&client_id=${TWITCH_CLIENT_ID}` + `&redirect_uri=${encodeURIComponent(redirectUri)}` + "&scope=user%3Aread%3Achat+user%3Awrite%3Achat&force_verify=true"; };
   const connectYouTube = () => { sessionStorage.setItem("streambridge_setup_in_progress", "true"); sessionStorage.removeItem("streambridge_setup_complete"); const state = crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`; sessionStorage.setItem("youtube_oauth_pending", "true"); sessionStorage.setItem("youtube_oauth_state", state); const params = new URLSearchParams({ client_id: YOUTUBE_CLIENT_ID, redirect_uri: getYouTubeRedirectUri(), response_type: "token", scope: YOUTUBE_SCOPE, include_granted_scopes: "true", state, prompt: "consent" }); window.location.href = `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`; };
@@ -1928,8 +1928,8 @@ const sendTwitchMessage = async (textOverride) => { const text = (textOverride ?
           "DavaBridge is an adults-only streaming control and combined-chat application.",
           "The age screen stores an 18+ confirmation in this browser on this device so the screen does not appear again after confirmation. DavaBridge does not request a date of birth, identity document or biometric information for this confirmation.",
           "Platform access tokens and preferences used by this version are stored in browser session or local storage. Do not use DavaBridge on a shared or public device.",
-          "Connected platforms process account and chat information under their own privacy terms. DavaBridge should publish complete business contact, retention, deletion and user-rights information before public release.",
-          "This draft notice is product text, not a substitute for a reviewed legal privacy policy."
+          "Connected platforms process account and chat information under their own privacy terms. For more information about how DavaBridge handles personal information, including retention, deletion, user rights and privacy contact information, see the published DavaBridge Privacy Policy.",
+          "The published DavaBridge Privacy Policy provides further information about how personal information is handled."
         ]
       },
       terms: {
@@ -1939,7 +1939,7 @@ const sendTwitchMessage = async (textOverride) => { const text = (textOverride ?
           "You must use only accounts and channels that you own or are authorised to manage, and you must follow the rules of every connected streaming platform.",
           "Do not use DavaBridge for unlawful activity, harassment, exploitation, evasion of platform safeguards or distribution of harmful content.",
           "Access may be refused or withdrawn when these conditions are breached. Features may depend on third-party platforms and are not guaranteed to remain available.",
-          "These are draft product terms and should be reviewed for the countries where DavaBridge will be offered before public release."
+          "Use of DavaBridge is subject to the published DavaBridge Terms of Service and the applicable terms and policies of connected third-party platforms."
         ]
       },
       safety: {
@@ -1948,8 +1948,8 @@ const sendTwitchMessage = async (textOverride) => { const text = (textOverride ?
           "DavaBridge is intended only for adults aged 18 or over. Anyone under 18 must not continue past the age screen.",
           "The current control is self-confirmation, not identity or document verification. A person could provide a false answer, so this control alone cannot guarantee that every user is an adult.",
           "DavaBridge does not ask children to provide personal information and does not include a child account or child mode.",
-          "Before public release, the service owner should complete a child-access and privacy risk assessment and decide whether proportionate third-party age assurance is required.",
-          "Suspected child-safety concerns should be reported through a clearly published support route and, where immediate danger or illegal activity is involved, to the appropriate platform and authorities."
+          "DavaBridge may review and update its age-assurance and safety measures where appropriate, including where required by applicable law.",
+          "Suspected child-safety concerns may be reported to DavaBridge through its published support contact and, where appropriate, to the relevant platform or authorities."
         ]
       }
     };
@@ -2068,7 +2068,7 @@ const sendTwitchMessage = async (textOverride) => { const text = (textOverride ?
               <div style={{ flex: "1 1 260px" }}>
                 <strong style={{ fontSize: "1.08rem" }}>TikTok</strong>
                 <div style={{ color: "#94a3b8", fontSize: ".86rem", marginTop: 5 }}>Receive TikTok live messages</div>
-                {!tiktokConnected && <input type="text" aria-label="TikTok username" placeholder="TikTok username" value={tiktokUsername} onChange={(event) => setTiktokUsername(cleanChatText(event.target.value).replace(/^@/, ""))} style={{ width: "100%", maxWidth: 300, marginTop: 10, padding: "11px 12px", borderRadius: 10, border: "1px solid rgba(148,163,184,.35)", background: "#070d1b", color: "white", boxSizing: "border-box" }} />}
+                
                 <div style={{ color: "#94a3b8", fontSize: ".78rem", marginTop: 7 }}>{tiktokStatus}</div>
               </div>
               {tiktokConnected ? <div style={badge(true)}>CONNECTED</div> : <button type="button" onClick={connectTikTok} style={connectionButton}>CONNECT</button>}
@@ -2126,7 +2126,7 @@ const sendTwitchMessage = async (textOverride) => { const text = (textOverride ?
           </div>
 
           <div style={{ display: "grid", gap: 11, marginTop: 24 }}>
-            <button type="button" onClick={() => completeSetup(true)} style={{ ...themedButtonStyle, width: "100%", padding: "16px 20px", fontSize: "1rem", background: "linear-gradient(180deg, #3b82f6 0%, #0865e8 100%)", border: "1px solid #60a5fa" }}>CONTINUE TO COMBINED CHAT</button>
+            <button type="button" onClick={() => completeSetup(true)} style={{ ...connectionButton, width: "100%", padding: "16px 20px", fontSize: "1rem" }}>CONTINUE TO COMBINED CHAT</button>
             <button type="button" onClick={() => completeSetup(false)} style={{ width: "100%", border: "1px solid rgba(148,163,184,.28)", borderRadius: 14, padding: "13px 18px", color: "#cbd5e1", background: "rgba(15,23,42,.7)", fontWeight: 800, cursor: "pointer" }}>SKIP SETUP FOR NOW</button>
           </div>
           <p style={{ margin: "18px 0 0", color: "#64748b", textAlign: "center", fontSize: ".78rem" }}>Connected platforms and ordinary preferences are remembered on this device.</p>
@@ -2163,94 +2163,178 @@ const sendTwitchMessage = async (textOverride) => { const text = (textOverride ?
     );
   }
 };
-const connectAll = () => {
+const connectAll = async () => {
     const twitchToken = sessionStorage.getItem("twitch_access_token");
     const youtubeToken = sessionStorage.getItem("youtube_access_token");
-    const savedTikTokUsername = localStorage.getItem("tiktok_username") || "";
-const facebookConfigured =
-  localStorage.getItem("streambridge_facebook_configured") === "true" ||
-  facebookConnected;
+    const savedTikTokUsername =
+      localStorage.getItem("tiktok_username") || "";
+
     const twitchConfigured =
       localStorage.getItem("streambridge_twitch_configured") === "true" ||
       Boolean(twitchToken) ||
       Boolean(activeChannel);
+
     const youtubeConfigured =
       localStorage.getItem("streambridge_youtube_configured") === "true" ||
       Boolean(youtubeToken);
 
-    if (twitchToken && activeChannel) {
-      setTwitchStatus(`Reconnecting to ${activeChannel}'s Twitch chat...`);
-      setActiveChannel("");
-      window.setTimeout(() => setActiveChannel(activeChannel), 50);
-    } else if (twitchConfigured) {
-      setTwitchStatus("Twitch is remembered. Sign in again to renew the connection.");
-    }
+    const facebookConfigured =
+      localStorage.getItem("streambridge_facebook_configured") === "true" ||
+      facebookConnected;
 
-    if (youtubeToken) {
-      clearTimeout(youtubePollTimerRef.current);
-      youtubeNextPageTokenRef.current = "";
-      setYoutubeStatus("Reconnecting to YouTube and checking for a live chat...");
-      setYoutubeConnected(false);
-      window.setTimeout(() => setYoutubeConnected(true), 50);
-    } else if (youtubeConfigured) {
-      setYoutubeStatus("YouTube is remembered. Sign in again to renew the connection.");
-    }
-if (facebookConfigured) {
-  setFacebookStatus("Checking Facebook connection...");
+    const kickConfigured =
+      localStorage.getItem("streambridge_kick_configured") === "true" ||
+      kickConnected;
 
-  fetch("/api/facebook/status", { cache: "no-store" })
-    .then((response) => response.json())
-    .then((data) => {
-      const connected = Boolean(data.connected);
-      const pages = Array.isArray(data.pages) ? data.pages : [];
+    const mixcloudConfigured =
+      localStorage.getItem("streambridge_mixcloud_configured") === "true" ||
+      mixcloudConnected;
 
-      setFacebookConnected(connected);
-      setFacebookPages(pages);
+    const tiktokConfigured =
+      Boolean(savedTikTokUsername) ||
+      tiktokConnected;
 
-      if (connected) {
-        localStorage.setItem("streambridge_facebook_configured", "true");
-        setFacebookStatus("Facebook connected");
-      } else {
-        setFacebookStatus(data.error || "Facebook needs reconnecting");
-      }
-    })
-    .catch((error) => {
-      setFacebookConnected(false);
-      setFacebookStatus(
-        error.message || "Could not check Facebook connection"
-      );
-    });
-}
-    if (savedTikTokUsername) {
-      tiktokManualDisconnectRef.current = false;
-      setTiktokUsername(savedTikTokUsername);
-
-      if (tiktokSocketRef.current?.readyState === WebSocket.OPEN) {
-        setTiktokStatus(`Connecting to @${savedTikTokUsername}...`);
-        tiktokSocketRef.current.send(JSON.stringify({
-          type: "connect_tiktok",
-          username: savedTikTokUsername,
-        }));
-      } else {
-        setTiktokStatus(`TikTok @${savedTikTokUsername} is remembered. Waiting for the server...`);
-      }
-    }
-
-    const needsTwitchLogin = twitchConfigured && !twitchToken;
-    const needsYouTubeLogin = youtubeConfigured && !youtubeToken;
     const nothingConfigured =
-  !twitchConfigured &&
-  !youtubeConfigured &&
-  !facebookConfigured &&
-  !savedTikTokUsername;
+      !twitchConfigured &&
+      !youtubeConfigured &&
+      !tiktokConfigured &&
+      !facebookConfigured &&
+      !kickConfigured &&
+      !mixcloudConfigured;
 
     if (nothingConfigured) {
-  openConnections();
-  return;
-}
+      openConnections();
+      return;
+    }
 
-    // Stay on Home while platform reconnections settle.
-    // Use the live indicators below to see when each platform is ready.
+    if (twitchConfigured) {
+      if (twitchToken && activeChannel) {
+        const rememberedChannel = activeChannel;
+
+        setTwitchStatus(
+          `Reconnecting to ${rememberedChannel}'s Twitch chat...`
+        );
+
+        setActiveChannel("");
+
+        window.setTimeout(() => {
+          setActiveChannel(rememberedChannel);
+        }, 75);
+      } else {
+        setTwitchConnected(false);
+        setTwitchStatus(
+          "Reconnect required. Sign in to Twitch again."
+        );
+      }
+    }
+
+    if (youtubeConfigured) {
+      if (youtubeToken) {
+        clearTimeout(youtubePollTimerRef.current);
+        youtubeNextPageTokenRef.current = "";
+
+        setYoutubeStatus(
+          "Reconnecting to YouTube and checking for a live chat..."
+        );
+
+        setYoutubeConnected(false);
+
+        window.setTimeout(() => {
+          setYoutubeConnected(true);
+        }, 75);
+      } else {
+        setYoutubeConnected(false);
+        setYoutubeStatus(
+          "Reconnect required. Sign in to YouTube again."
+        );
+      }
+    }
+
+    if (tiktokConfigured) {
+      tiktokManualDisconnectRef.current = false;
+
+      if (savedTikTokUsername) {
+        setTiktokUsername(savedTikTokUsername);
+
+        if (
+          tiktokSocketRef.current?.readyState === WebSocket.OPEN
+        ) {
+          setTiktokStatus(
+            `Connecting to @${savedTikTokUsername}...`
+          );
+
+          tiktokSocketRef.current.send(
+            JSON.stringify({
+              type: "connect_tiktok",
+              username: savedTikTokUsername
+            })
+          );
+        } else {
+          setTiktokStatus(
+            `TikTok @${savedTikTokUsername} is remembered. Waiting for the server...`
+          );
+        }
+      } else if (!tiktokConnected) {
+        setTiktokStatus(
+          "Reconnect required. Sign in to TikTok again."
+        );
+      }
+    }
+
+    const connectionChecks = [];
+
+    if (facebookConfigured) {
+      setFacebookStatus("Checking Facebook connection...");
+
+      connectionChecks.push(
+        fetch("/api/facebook/status", {
+          cache: "no-store"
+        })
+          .then(async (response) => {
+            const data = await response.json();
+
+            if (!response.ok || data.ok === false) {
+              throw new Error(
+                data.error || "Facebook needs reconnecting."
+              );
+            }
+
+            const connected = Boolean(data.connected);
+            const pages = Array.isArray(data.pages)
+              ? data.pages
+              : [];
+
+            setFacebookConnected(connected);
+            setFacebookPages(pages);
+
+            setFacebookStatus(
+              connected
+                ? `Connected${data.userName ? ` as ${data.userName}` : ""}`
+                : data.error || "Reconnect required for Facebook."
+            );
+          })
+          .catch((error) => {
+            setFacebookConnected(false);
+            setFacebookStatus(
+              error.message || "Reconnect required for Facebook."
+            );
+          })
+      );
+    }
+
+    if (kickConfigured) {
+      setKickStatus("Checking Kick connection...");
+      connectionChecks.push(refreshKickStatus());
+    }
+
+    if (mixcloudConfigured) {
+      setMixcloudStatus("Checking Mixcloud connection...");
+      connectionChecks.push(refreshMixcloudStatus());
+    }
+
+    await Promise.allSettled(connectionChecks);
+
+    setShowLiveChat(true);
   };
   const openConnections = () => {
     localStorage.removeItem("streambridge_setup_complete");
@@ -2666,6 +2750,14 @@ const homeCard = {
     </main>
   );
 }
+
+
+
+
+
+
+
+
 
 
 

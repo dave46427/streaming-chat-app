@@ -1,4 +1,4 @@
-// StreamBridge YouTube OAuth configuration
+// DavaBridge YouTube OAuth configuration
 // Safe for browser use: contains the public Client ID only.
 
 export const YOUTUBE_CLIENT_ID =
