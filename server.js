@@ -157,6 +157,10 @@ function createEmptyTikTokAccount() {
     displayName: "",
     accessToken: "",
     refreshToken: "",
+    accessTokenExpiresAt: 0,
+    refreshTokenExpiresAt: 0,
+    openId: "",
+    scopes: [],
     error: ""
   };
 }
@@ -367,6 +371,16 @@ const TIKTOK_REDIRECT_URI =
 
 const tiktokLoginStates = new Map();
 
+function removeExpiredTikTokStates() {
+  const now = Date.now();
+
+  for (const [state, login] of tiktokLoginStates.entries()) {
+    if (now - login.createdAt > 10 * 60 * 1000) {
+      tiktokLoginStates.delete(state);
+    }
+  }
+}
+
 // TikTok account state is stored per DavaBridge session.
 const MIXCLOUD_CLIENT_ID = String(process.env.MIXCLOUD_CLIENT_ID || "").trim();
 const MIXCLOUD_CLIENT_SECRET = String(process.env.MIXCLOUD_CLIENT_SECRET || "").trim();
@@ -422,6 +436,198 @@ if (FACEBOOK_APP_ID && FACEBOOK_APP_SECRET) {
 }
 
 app.disable("x-powered-by");
+
+// Kick requires the untouched request body for webhook signature verification.
+const processedKickWebhookIds = new Map();
+let cachedKickPublicKey = "";
+let cachedKickPublicKeyAt = 0;
+
+function removeExpiredKickWebhookIds() {
+  const expiryTime = Date.now() - 24 * 60 * 60 * 1000;
+
+  for (const [messageId, receivedAt] of processedKickWebhookIds.entries()) {
+    if (receivedAt < expiryTime) {
+      processedKickWebhookIds.delete(messageId);
+    }
+  }
+}
+
+async function getKickWebhookPublicKey() {
+  const cacheLifetime = 60 * 60 * 1000;
+
+  if (
+    cachedKickPublicKey &&
+    Date.now() - cachedKickPublicKeyAt < cacheLifetime
+  ) {
+    return cachedKickPublicKey;
+  }
+
+  const publicKeyResponse = await fetch(
+    "https://api.kick.com/public/v1/public-key",
+    {
+      headers: {
+        Accept: "text/plain",
+      },
+    }
+  );
+
+  if (!publicKeyResponse.ok) {
+    throw new Error(
+      `Kick public key returned HTTP ${publicKeyResponse.status}.`
+    );
+  }
+
+  const publicKey = (await publicKeyResponse.text()).trim();
+
+  if (!publicKey.includes("BEGIN PUBLIC KEY")) {
+    throw new Error("Kick returned an invalid public key.");
+  }
+
+  cachedKickPublicKey = publicKey;
+  cachedKickPublicKeyAt = Date.now();
+
+  return cachedKickPublicKey;
+}
+
+app.post(
+  "/api/kick/webhook",
+  express.raw({ type: "application/json", limit: "100kb" }),
+  async (request, response) => {
+    try {
+      const messageId = String(
+        request.get("Kick-Event-Message-Id") || ""
+      ).trim();
+
+      const timestamp = String(
+        request.get("Kick-Event-Message-Timestamp") || ""
+      ).trim();
+
+      const signature = String(
+        request.get("Kick-Event-Signature") || ""
+      ).trim();
+
+      const eventType = String(
+        request.get("Kick-Event-Type") || ""
+      ).trim();
+
+      const eventVersion = String(
+        request.get("Kick-Event-Version") || ""
+      ).trim();
+
+      if (!messageId || !timestamp || !signature || !eventType) {
+        return response.status(400).json({
+          ok: false,
+          error: "Required Kick webhook headers are missing.",
+        });
+      }
+
+      if (!Buffer.isBuffer(request.body)) {
+        return response.status(400).json({
+          ok: false,
+          error: "Kick webhook raw body is unavailable.",
+        });
+      }
+
+      const timestampMilliseconds = Date.parse(timestamp);
+
+      if (!Number.isFinite(timestampMilliseconds)) {
+        return response.status(400).json({
+          ok: false,
+          error: "Kick webhook timestamp is invalid.",
+        });
+      }
+
+      const maximumClockDifference = 10 * 60 * 1000;
+
+      if (
+        Math.abs(Date.now() - timestampMilliseconds) >
+        maximumClockDifference
+      ) {
+        return response.status(401).json({
+          ok: false,
+          error: "Kick webhook timestamp is outside the allowed window.",
+        });
+      }
+
+      removeExpiredKickWebhookIds();
+
+      if (processedKickWebhookIds.has(messageId)) {
+        return response.status(204).end();
+      }
+
+      const rawBody = request.body;
+      const signedPayload = Buffer.concat([
+        Buffer.from(`${messageId}.${timestamp}.`, "utf8"),
+        rawBody,
+      ]);
+
+      const publicKey = await getKickWebhookPublicKey();
+
+      let signatureBuffer;
+
+      try {
+        signatureBuffer = Buffer.from(signature, "base64");
+      } catch {
+        return response.status(401).json({
+          ok: false,
+          error: "Kick webhook signature is invalid.",
+        });
+      }
+
+      const signatureIsValid = crypto.verify(
+        "RSA-SHA256",
+        signedPayload,
+        publicKey,
+        signatureBuffer
+      );
+
+      if (!signatureIsValid) {
+        cachedKickPublicKey = "";
+        cachedKickPublicKeyAt = 0;
+
+        return response.status(401).json({
+          ok: false,
+          error: "Kick webhook signature verification failed.",
+        });
+      }
+
+      let eventData;
+
+      try {
+        eventData = JSON.parse(rawBody.toString("utf8"));
+      } catch {
+        return response.status(400).json({
+          ok: false,
+          error: "Kick webhook body is not valid JSON.",
+        });
+      }
+
+      processedKickWebhookIds.set(messageId, Date.now());
+
+      console.log("Verified Kick webhook received:", {
+        messageId,
+        eventType,
+        eventVersion,
+        eventData,
+      });
+
+      return response.status(204).end();
+    } catch (error) {
+      const message =
+        error instanceof Error
+          ? error.message
+          : "Kick webhook processing failed.";
+
+      console.error("Kick webhook error:", message);
+
+      return response.status(500).json({
+        ok: false,
+        error: "Kick webhook processing failed.",
+      });
+    }
+  }
+);
+
 app.use(express.json({ limit: "100kb" }));
 app.use(requireDavaBridgeSession);
 
@@ -687,6 +893,7 @@ app.get("/auth/facebook", (request, response) => {
   }
 
   removeExpiredFacebookStates();
+  removeExpiredTikTokStates();
   const state = crypto.randomBytes(32).toString("hex");
   facebookLoginStates.set(state, {
     createdAt: Date.now(),
@@ -1726,6 +1933,111 @@ app.post("/api/kick/send-message", async (request, response) => {
   }
 });
 
+async function refreshTikTokAccessToken(tiktokAccount) {
+  if (
+    !tiktokAccount ||
+    !tiktokAccount.authorised ||
+    !tiktokAccount.refreshToken
+  ) {
+    return false;
+  }
+
+  const now = Date.now();
+  const refreshEarlyMs = 5 * 60 * 1000;
+
+  if (
+    tiktokAccount.accessToken &&
+    tiktokAccount.accessTokenExpiresAt > now + refreshEarlyMs
+  ) {
+    return true;
+  }
+
+  if (
+    tiktokAccount.refreshTokenExpiresAt &&
+    tiktokAccount.refreshTokenExpiresAt <= now
+  ) {
+    tiktokAccount.authorised = false;
+    tiktokAccount.accessToken = "";
+    tiktokAccount.refreshToken = "";
+    tiktokAccount.error =
+      "TikTok authorisation has expired. Please reconnect TikTok.";
+    return false;
+  }
+
+  try {
+    const tokenResponse = await fetch(
+      "https://open.tiktokapis.com/v2/oauth/token/",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type":
+            "application/x-www-form-urlencoded;charset=UTF-8"
+        },
+        body: new URLSearchParams({
+          client_key: TIKTOK_CLIENT_KEY,
+          client_secret: TIKTOK_CLIENT_SECRET,
+          grant_type: "refresh_token",
+          refresh_token: tiktokAccount.refreshToken
+        }).toString()
+      }
+    );
+
+    const tokenData = await tokenResponse.json();
+
+    if (!tokenResponse.ok || !tokenData.access_token) {
+      throw new Error(
+        tokenData.error_description ||
+        "TikTok access token could not be refreshed."
+      );
+    }
+
+    const refreshedAt = Date.now();
+
+    tiktokAccount.accessToken =
+      String(tokenData.access_token || "");
+
+    tiktokAccount.refreshToken =
+      String(
+        tokenData.refresh_token ||
+        tiktokAccount.refreshToken
+      );
+
+    tiktokAccount.accessTokenExpiresAt =
+      refreshedAt +
+      Math.max(0, Number(tokenData.expires_in || 0)) * 1000;
+
+    tiktokAccount.refreshTokenExpiresAt =
+      refreshedAt +
+      Math.max(
+        0,
+        Number(tokenData.refresh_expires_in || 0)
+      ) * 1000;
+
+    tiktokAccount.openId =
+      String(tokenData.open_id || tiktokAccount.openId || "");
+
+    tiktokAccount.scopes =
+      String(tokenData.scope || "")
+        .split(",")
+        .map((scope) => scope.trim())
+        .filter(Boolean);
+
+    tiktokAccount.error = "";
+
+    return true;
+  } catch (error) {
+    const message =
+      error instanceof Error
+        ? error.message
+        : "TikTok access token could not be refreshed.";
+
+    console.error("TikTok token refresh error:", message);
+    tiktokAccount.error = message;
+
+    return false;
+  }
+}
+
 app.get("/auth/tiktok", (request, response) => {
   if (!TIKTOK_CLIENT_KEY || !TIKTOK_CLIENT_SECRET) {
     return response.status(503).json({
@@ -1734,6 +2046,7 @@ app.get("/auth/tiktok", (request, response) => {
     });
   }
 
+  removeExpiredTikTokStates();
   const state = crypto.randomBytes(32).toString("hex");
   tiktokLoginStates.set(state, {
     createdAt: Date.now(),
@@ -1764,6 +2077,7 @@ app.get("/auth/tiktok/callback", async (request, response) => {
   const code = String(request.query.code || "");
   const state = String(request.query.state || "");
 
+  removeExpiredTikTokStates();
   const login = tiktokLoginStates.get(state);
 
   if (
@@ -1842,6 +2156,20 @@ app.get("/auth/tiktok/callback", async (request, response) => {
       ),
       accessToken: String(tokenData.access_token || ""),
       refreshToken: String(tokenData.refresh_token || ""),
+      accessTokenExpiresAt:
+        Date.now() +
+        Math.max(0, Number(tokenData.expires_in || 0)) * 1000,
+      refreshTokenExpiresAt:
+        Date.now() +
+        Math.max(
+          0,
+          Number(tokenData.refresh_expires_in || 0)
+        ) * 1000,
+      openId: String(tokenData.open_id || user.open_id || ""),
+      scopes: String(tokenData.scope || "")
+        .split(",")
+        .map((scope) => scope.trim())
+        .filter(Boolean),
       error: ""
     });
 
@@ -1872,12 +2200,16 @@ app.get("/auth/tiktok/callback", async (request, response) => {
   }
 });
 
-app.get("/api/tiktok/status", (request, response) => {
+app.get("/api/tiktok/status", async (request, response) => {
   const tiktokAccount =
     platformConnectionFor(request, "tiktok");
 
   const runtime =
     tiktokRuntimeFor(request);
+
+  if (tiktokAccount.authorised) {
+    await refreshTikTokAccessToken(tiktokAccount);
+  }
 
   response.json({
     ok: true,
@@ -1895,6 +2227,65 @@ app.get("/api/tiktok/status", (request, response) => {
 
 app.get(["/website", "/website.html"], (request, response, next) => {
   response.sendFile(WEBSITE_FILE, (error) => { if (error) next(error); });
+});
+
+app.post("/api/tiktok/disconnect", async (request, response) => {
+  const tiktokAccount =
+    platformConnectionFor(request, "tiktok");
+
+  const runtime =
+    tiktokRuntimeFor(request);
+
+  const token = tiktokAccount.accessToken;
+
+  // Stop this DavaBridge session's TikTok LIVE connection.
+  await disconnectTikTok(runtime);
+
+  // Revoke TikTok OAuth access when the user disconnects the account.
+  if (token && TIKTOK_CLIENT_KEY && TIKTOK_CLIENT_SECRET) {
+    try {
+      const revokeResponse = await fetch(
+        "https://open.tiktokapis.com/v2/oauth/revoke/",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type":
+              "application/x-www-form-urlencoded;charset=UTF-8"
+          },
+          body: new URLSearchParams({
+            client_key: TIKTOK_CLIENT_KEY,
+            client_secret: TIKTOK_CLIENT_SECRET,
+            token
+          }).toString()
+        }
+      );
+
+      if (!revokeResponse.ok) {
+        console.warn(
+          "TikTok token revocation returned status:",
+          revokeResponse.status
+        );
+      }
+    } catch (error) {
+      console.warn(
+        "TikTok token revocation warning:",
+        error instanceof Error ? error.message : error
+      );
+    }
+  }
+
+  // Clear only this DavaBridge session's TikTok account data.
+  Object.assign(
+    tiktokAccount,
+    createEmptyTikTokAccount()
+  );
+
+  response.json({
+    ok: true,
+    authorised: false,
+    connected: false,
+    status: "TikTok disconnected from DavaBridge."
+  });
 });
 
 app.use(express.static(DIST_FOLDER));
@@ -2277,6 +2668,12 @@ server.listen(PORT, "0.0.0.0", () => {
   console.log(`DavaBridge server is running on port ${PORT}`);
   // Facebook polling starts per authenticated DavaBridge session.
 });
+
+
+
+
+
+
 
 
 
