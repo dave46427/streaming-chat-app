@@ -1,0 +1,84 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DavaBridge Privacy Policy</title>
+  <style>
+    body {
+      margin: 0;
+      background: #070b16;
+      color: #eef2ff;
+      font-family: Arial, sans-serif;
+      line-height: 1.7;
+    }
+    main {
+      max-width: 850px;
+      margin: auto;
+      padding: 48px 24px;
+    }
+    h1, h2 { color: #8be9fd; }
+    a { color: #bd93f9; }
+    .updated { color: #aab3cc; }
+    .box {
+      background: #10172a;
+      border: 1px solid #293454;
+      border-radius: 14px;
+      padding: 22px;
+      margin: 22px 0;
+    }
+  </style>
+</head>
+<body>
+<main>
+  <h1>DavaBridge Privacy Policy</h1>
+  <p class="updated">Last updated: 2 December 2026</p>
+
+  <div class="box">
+    <p>This policy explains how DavaBridge may collect, use and protect personal information when you use the service or connect supported streaming platforms.</p>
+  </div>
+
+  <h2>1. Information DavaBridge may process</h2>
+  <p>DavaBridge may process account identifiers, display names, email addresses, authentication tokens, platform connection information, live-chat messages, live activity, technical logs, device or browser information and user preferences where required to provide the service.</p>
+
+  <h2>2. Information from connected platforms</h2>
+  <p>When you connect a supported third-party platform, DavaBridge may receive information authorised by you and permitted by that platform. The information available depends on the permissions and scopes granted.</p>
+
+  <h2>3. How information is used</h2>
+  <p>Information may be used to connect supported accounts, display combined live chat and activity, remember settings, maintain security, diagnose faults, provide support, improve reliability and comply with legal obligations.</p>
+
+  <h2>4. Lawful bases</h2>
+  <p>Depending on the circumstances, information may be processed to perform a contract with you, with your consent, to comply with legal obligations or for legitimate interests such as service security, operation and improvement.</p>
+
+  <h2>5. Sharing information</h2>
+  <p>Information may be shared with hosting, infrastructure, authentication, payment or support providers where necessary to operate DavaBridge. Information may also pass between DavaBridge and platforms you choose to connect. Personal information is not sold.</p>
+
+  <h2>6. Data retention</h2>
+  <p>Information is retained only for as long as reasonably necessary for the purpose for which it was collected, to provide the service, resolve disputes, maintain security or meet legal obligations. Retention periods may vary according to the type of information.</p>
+
+  <h2>7. Security</h2>
+  <p>Reasonable technical and organisational safeguards are used to protect information. No online system can guarantee complete security.</p>
+
+  <h2>8. International processing</h2>
+  <p>Some connected platforms and service providers may process information outside the United Kingdom. Appropriate protections will be used where required by applicable data-protection law.</p>
+
+  <h2>9. Your rights</h2>
+  <p>Depending on applicable law, you may have rights to access, correct, erase or restrict personal information, object to certain processing, request data portability and withdraw consent where consent is the lawful basis.</p>
+
+  <h2>10. Cookies and local storage</h2>
+  <p>DavaBridge may use essential browser storage or similar technology to maintain sessions, remember connected platforms and save preferences. Additional notice or consent will be provided where legally required.</p>
+
+  <h2>11. Children's privacy</h2>
+  <p>DavaBridge is not intended for children who do not meet the minimum age required to use the service and connected platforms. DavaBridge does not knowingly seek to collect children's personal information unlawfully.</p>
+
+  <h2>12. Changes to this policy</h2>
+  <p>This policy may be updated as DavaBridge, its integrations or legal requirements change. The latest version will be published on this page.</p>
+
+  <h2>13. Contact and complaints</h2>
+  <p>Privacy questions or requests may be sent to: <a href="mailto:davidmoore64@hotmail.co.uk">davidmoore64@hotmail.co.uk</a></p>
+  <p>You may also have the right to complain to the UK Information Commissioner's Office or another relevant data-protection authority.</p>
+
+  <p><a href="/">Return to DavaBridge</a></p>
+</main>
+</body>
+</html>

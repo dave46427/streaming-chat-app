@@ -139,10 +139,158 @@ const liveButtonStyle = {
   transition: "transform .12s ease, box-shadow .12s ease, filter .12s ease",
 };
 
-function LiveChatScreen({ t, messages, onBack, messageText, setMessageText, onSend, canSend, twitchStatus, youtubeStatus, tiktokStatus, facebookStatus, kickStatus, mixcloudStatus, twitchConnected, youtubeConnected, facebookConnected, kickConnected, mixcloudConnected, twitchViewers, youtubeViewers, facebookViewers, kickViewers, mixcloudViewers, tiktokViewers, tiktokLikes, sendTarget, tiktokConnected, setSendTarget, accentColor, theme, largeText, highContrast, announceMessages, chatBackground, onChatBackgroundChange, onClearChatBackground, twitchMessageColor, youtubeMessageColor, tiktokMessageColor, messageBackgroundColor, messageTextColor, giftAlert }) {
+function LiveChatScreen({ t, messages, onBack, messageText, setMessageText, onSend, canSend, twitchStatus, youtubeStatus, tiktokStatus, facebookStatus, kickStatus, mixcloudStatus, twitchConnected, youtubeConnected, facebookConnected, kickConnected, mixcloudConnected, twitchViewers, youtubeViewers, facebookViewers, kickViewers, mixcloudViewers, tiktokViewers, tiktokLikes, sendTarget, tiktokConnected, setSendTarget, accentColor, theme, largeText, highContrast, announceMessages, selectedVoiceName, chatBackground, onChatBackgroundChange, onClearChatBackground, twitchMessageColor, youtubeMessageColor, tiktokMessageColor, messageBackgroundColor, messageTextColor, giftAlert, onOfflineTestMessage }) {
   const chatEndRef = useRef(null);
   const messageInputRef = useRef(null);
   const lastAnnouncedMessageRef = useRef(null);
+  const latestMessageRef = useRef(null);
+  const speechQueueRef = useRef([]);
+  const priorityRepeatRef = useRef(null);
+  const speechBusyRef = useRef(false);
+  const speechRecognitionRef = useRef(null);
+  const selectedVoiceNameRef = useRef(selectedVoiceName);
+
+  useEffect(() => {
+    selectedVoiceNameRef.current = selectedVoiceName;
+  }, [selectedVoiceName]);
+
+  const pronounceSpeakerName = (value) => {
+    let name = String(value || "Viewer").trim();
+
+    // Replace separators used in usernames with natural pauses/spaces.
+    name = name
+      .replace(/[_-]+/g, " ")
+      .replace(/([a-z])([A-Z])/g, "$1 $2")
+      .replace(/\s+/g, " ")
+      .trim();
+
+    // Make common DJ-style usernames easier to understand.
+    name = name.replace(/\bDJ(?=[A-Z0-9]|\s)/gi, "DJ ");
+
+    // Speak a few common number endings naturally.
+    const numberWords = {
+      "10": "ten",
+      "20": "twenty",
+      "30": "thirty",
+      "36": "thirty-six",
+      "40": "forty",
+      "50": "fifty",
+      "60": "sixty",
+      "70": "seventy",
+      "80": "eighty",
+      "90": "ninety"
+    };
+
+    name = name.replace(/\b(\d+)\b/g, (match) =>
+      numberWords[match] || match
+    );
+
+    // Also catch numbers attached directly to a username.
+    name = name.replace(/(\d+)$/g, (match) =>
+      numberWords[match] || match
+    );
+
+    return name || "Viewer";
+  };
+
+  const createSpeechText = (message) => {
+    const platform = message?.platform || "Chat";
+    const speaker = pronounceSpeakerName(
+      message?.username || "Viewer"
+    );
+    const text = String(message?.text || "").trim();
+
+    if (/^joined the live$/i.test(text)) {
+      return `${platform}. ${speaker} has joined the live stream.`;
+    }
+
+    if (/^followed the live$/i.test(text)) {
+      return `${platform}. ${speaker} has followed the live stream.`;
+    }
+
+    const likesMatch = text.match(
+      /^sent\s+([\d,]+)\s+likes?(?:\.\s*total:\s*[\d,]+)?$/i
+    );
+
+    if (likesMatch) {
+      const likeCount = likesMatch[1].replace(/,/g, "");
+      return `${platform}. ${speaker} sent ${likeCount} likes.`;
+    }
+
+    const giftMatch = text.match(
+      /^sent\s+(.+?)\s+x(\d+)$/i
+    );
+
+    if (giftMatch) {
+      const giftName = giftMatch[1].trim();
+      const giftCount = giftMatch[2];
+
+      return `${platform}. ${speaker} sent ${giftName}, times ${giftCount}.`;
+    }
+
+    return `${platform}. ${speaker} says: ${text}`;
+  };
+  const speakNextQueuedMessage = () => {
+    if (
+      speechBusyRef.current ||
+      speechQueueRef.current.length === 0 ||
+      !("speechSynthesis" in window)
+    ) {
+      return;
+    }
+
+    const nextMessage =
+      priorityRepeatRef.current ||
+      speechQueueRef.current.shift();
+
+    if (priorityRepeatRef.current) {
+      priorityRepeatRef.current = null;
+    }
+
+    if (!nextMessage) {
+      return;
+    }
+
+    const utterance = new SpeechSynthesisUtterance(
+      createSpeechText(nextMessage)
+    );
+
+    const availableVoices = window.speechSynthesis.getVoices();
+    const selectedVoice = availableVoices.find(
+      (voice) => voice.name === selectedVoiceNameRef.current
+    );
+
+    if (selectedVoice) {
+      utterance.voice = selectedVoice;
+      utterance.lang = selectedVoice.lang;
+    }
+
+    speechBusyRef.current = true;
+
+    const continueQueue = () => {
+      speechBusyRef.current = false;
+      window.setTimeout(speakNextQueuedMessage, 80);
+    };
+
+    utterance.onend = continueQueue;
+    utterance.onerror = continueQueue;
+
+    window.speechSynthesis.speak(utterance);
+  };
+
+  const queueMessageForSpeech = (message, repeatMessage = false) => {
+    if (!message || !String(message.text || "").trim()) {
+      return;
+    }
+
+    if (repeatMessage) {
+      priorityRepeatRef.current = message;
+    } else {
+      speechQueueRef.current.push(message);
+    }
+
+    speakNextQueuedMessage();
+  };
 
   const liveChatFallbacks = {
     skipToChat: "Skip to chat messages",
@@ -162,52 +310,362 @@ function LiveChatScreen({ t, messages, onBack, messageText, setMessageText, onSe
       ? translated
       : liveChatFallbacks[key] || key;
   };
-  useEffect(() => { chatEndRef.current?.scrollIntoView({ behavior: "smooth" }); }, [messages]);
+  // Auto-scroll temporarily disabled while testing the full-screen movement.
   useEffect(() => {
     const latest = messages[messages.length - 1];
-    if (!announceMessages || !latest || latest.id === lastAnnouncedMessageRef.current || !("speechSynthesis" in window)) return;
+
+    if (latest) {
+      latestMessageRef.current = latest;
+    }
+
+    if (
+      !announceMessages ||
+      !latest ||
+      latest.id === lastAnnouncedMessageRef.current ||
+      !("speechSynthesis" in window)
+    ) {
+      return;
+    }
+
     lastAnnouncedMessageRef.current = latest.id;
-    window.speechSynthesis.speak(new SpeechSynthesisUtterance(`${latest.platform || "Chat"}. ${latest.username || "Viewer"} says: ${latest.text || ""}`));
+    queueMessageForSpeech(latest);
   }, [messages, announceMessages]);
+
+  useEffect(() => {
+    if (!announceMessages) {
+      speechQueueRef.current = [];
+      priorityRepeatRef.current = null;
+      speechBusyRef.current = false;
+
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+
+      if (speechRecognitionRef.current) {
+        try {
+          speechRecognitionRef.current.stop();
+        } catch {}
+
+        speechRecognitionRef.current = null;
+      }
+
+      return;
+    }
+
+    const SpeechRecognitionClass =
+      window.SpeechRecognition ||
+      window.webkitSpeechRecognition;
+
+    if (!SpeechRecognitionClass) {
+      console.warn(
+        "Spoken Repeat is not supported by this browser."
+      );
+      return;
+    }
+
+    let keepListening = true;
+    const recognition = new SpeechRecognitionClass();
+
+    recognition.continuous = true;
+    recognition.interimResults = false;
+    recognition.lang = navigator.language || "en-GB";
+
+    recognition.onresult = (event) => {
+      const result = event.results[event.results.length - 1];
+
+      const spokenWords = String(
+        result?.[0]?.transcript || ""
+      )
+        .trim()
+        .toLowerCase()
+        .replace(/[.,!?]/g, "");
+
+      const repeatWasSaid =
+        spokenWords === "repeat" ||
+        spokenWords.startsWith("repeat ") ||
+        spokenWords.endsWith(" repeat");
+
+      if (!repeatWasSaid) {
+        return;
+      }
+
+      const latestMessage = latestMessageRef.current;
+
+      if (latestMessage) {
+        queueMessageForSpeech(latestMessage, true);
+      }
+    };
+
+    recognition.onerror = (event) => {
+      if (
+        event.error !== "no-speech" &&
+        event.error !== "aborted"
+      ) {
+        console.warn(
+          "DavaBridge voice command error:",
+          event.error
+        );
+      }
+    };
+
+    recognition.onend = () => {
+      if (!keepListening) {
+        return;
+      }
+
+      window.setTimeout(() => {
+        if (!keepListening) {
+          return;
+        }
+
+        try {
+          recognition.start();
+        } catch {}
+      }, 500);
+    };
+
+    speechRecognitionRef.current = recognition;
+
+    try {
+      recognition.start();
+    } catch (error) {
+      console.warn(
+        "DavaBridge could not start listening for Repeat:",
+        error
+      );
+    }
+
+    return () => {
+      keepListening = false;
+
+      try {
+        recognition.stop();
+      } catch {}
+
+      if (speechRecognitionRefognition) {
+        speechRecognitionRef.current = null;
+      }
+    };
+  }, [announceMessages]);
   useEffect(() => {
     const handleShortcut = (event) => {
       if (event.altKey && event.key.toLowerCase() === "l") { event.preventDefault(); messageInputRef.current?.focus(); }
     };
     window.addEventListener("keydown", handleShortcut);
-    return () => window.removeEventListener("keydown", handleShortcut);
+  return () => window.removeEventListener("keydown", handleShortcut);
   }, []);
+
+  const [testConnectionStep, setTestConnectionStep] = useState(null);
+
+  const realConnectionState = {
+    twitch: Boolean(twitchConnected),
+    youtube: Boolean(youtubeConnected),
+    tiktok: Boolean(tiktokConnected),
+    facebook: Boolean(facebookConnected),
+    kick: Boolean(kickConnected),
+    mixcloud: Boolean(mixcloudConnected)
+  };
+
+  const testConnectionStates = [
+    {
+      name: "NONE CONNECTED",
+      state: {
+        twitch: false, youtube: false, tiktok: false,
+        facebook: false, kick: false, mixcloud: false
+      }
+    },
+    {
+      name: "TWITCH ONLY",
+      state: {
+        twitch: true, youtube: false, tiktok: false,
+        facebook: false, kick: false, mixcloud: false
+      }
+    },
+    {
+      name: "PARTIAL CONNECTION",
+      state: {
+        twitch: true, youtube: true, tiktok: true,
+        facebook: false, kick: false, mixcloud: false
+      }
+    },
+    {
+      name: "ALL CONNECTED",
+      state: {
+        twitch: true, youtube: true, tiktok: true,
+        facebook: true, kick: true, mixcloud: true
+      }
+    },
+    {
+      name: "FACEBOOK DROPPED",
+      state: {
+        twitch: true, youtube: true, tiktok: true,
+        facebook: false, kick: true, mixcloud: true
+      }
+    },
+    {
+      name: "RECOVERED",
+      state: {
+        twitch: true, youtube: true, tiktok: true,
+        facebook: true, kick: true, mixcloud: true
+      }
+    }
+  ];
+
+  const testConnectionState =
+    testConnectionStep === null
+      ? null
+      : testConnectionStates[testConnectionStep]?.state;
+
+  const displayedConnections =
+    testConnectionState || realConnectionState;
+
+  const cycleTestConnections = () => {
+    setTestConnectionStep((current) => {
+      if (current === null) return 0;
+
+      const next = current + 1;
+
+      if (next >= testConnectionStates.length) {
+        return null;
+      }
+
+      return next;
+    });
+  };
+
+  const platformConnections = [
+    { name: "Twitch", connected: displayedConnections.twitch },
+    { name: "YouTube", connected: displayedConnections.youtube },
+    { name: "TikTok", connected: displayedConnections.tiktok },
+    { name: "Facebook", connected: displayedConnections.facebook },
+    { name: "Kick", connected: displayedConnections.kick },
+    { name: "Mixcloud", connected: displayedConnections.mixcloud }
+  ];
+
+  const connectedPlatformCount = platformConnections.filter((platform) => platform.connected).length;
+  const droppedPlatforms = platformConnections.filter((platform) => !platform.connected).map((platform) => platform.name);
+  const allPlatformsConnected = connectedPlatformCount === platformConnections.length;
+  const connectionAlarmActive = connectedPlatformCount === 0;
+  const liveStatusColour = allPlatformsConnected ? "#22c55e" : "#ef4444";
+
   return (
     <main style={{ minHeight: "100vh", background: highContrast ? "#000" : (theme === "light" ? "#eef2ff" : "#0b1020"), color: highContrast ? "#fff" : (theme === "light" ? "#111827" : "white"), padding: "clamp(8px, 1.5vw, 14px)", fontSize: largeText ? "125%" : "100%", fontFamily: "Arial, sans-serif", boxSizing: "border-box" }}>
       <a href="#chat-messages" style={{ position: "absolute", left: 8, top: 8, padding: 8, background: "#fff", color: "#000", transform: "translateY(-150%)" }} onFocus={(e) => { e.currentTarget.style.transform = "translateY(0)"; }} onBlur={(e) => { e.currentTarget.style.transform = "translateY(-150%)"; }}>{lt("skipToChat")}</a>
-      <header style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, marginBottom: 12, flexWrap: "wrap" }}>
-        <button type="button" onClick={onBack} style={liveButtonStyle}>{lt("backToSettings")}</button>
-        <div style={{ fontWeight: 800, fontSize: "1.08rem" }}>DAVABRIDGE • LIVE</div>
-        <div style={{ color: "#70f0a0", fontWeight: 700 }}>{lt("liveChat")}</div>
-<div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-  <label style={{ ...liveButtonStyle, background: accentColor, display: "inline-block" }}>
-    {lt("addChatBackground")}
-    <input
-      aria-label="Add a background image to Live Chat"
-      type="file"
-      accept="image/png,image/jpeg,image/webp"
-      onChange={onChatBackgroundChange}
-      style={{ display: "none" }}
-    />
-  </label>
+      <header className="davabridge-live-header">
+        <button
+          type="button"
+          onClick={onBack}
+          style={liveButtonStyle}
+        >
+          {lt("backToSettings")}
+        </button>
 
-  {chatBackground && (
-    <button
-      type="button"
-      onClick={onClearChatBackground}
-      style={{
-        ...liveButtonStyle,
-        background: "linear-gradient(180deg, #dc2626 0%, #991b1b 100%)"
-      }}
-    >
-      CLEAR BACKGROUND
-    </button>
-  )}
-</div>
+        <div
+          className={`davabridge-live-brand ${
+            connectionAlarmActive
+              ? "davabridge-live-brand-alarm"
+              : "davabridge-live-brand-healthy"
+          }`}
+          style={{
+            "--live-status-colour": liveStatusColour
+          }}
+          role="status"
+          aria-live="assertive"
+          aria-label={
+            connectionAlarmActive
+              ? `Connection lost: ${droppedPlatforms.join(", ")}`
+              : allPlatformsConnected
+                ? "All DavaBridge live-chat platforms connected"
+                : "DavaBridge live-chat connections are incomplete"
+          }
+        >
+          <img
+            src="/davabridge-icon.png"
+            alt=""
+            className="davabridge-live-logo"
+          />
+          <span
+            className="davabridge-live-title"
+            style={{
+              color: allPlatformsConnected ? "#39ff88" : "#ff3b3b",
+
+              fontWeight: 900,
+              letterSpacing: "1.5px",
+              WebkitTextStroke: "1px #000000",
+              paintOrder: "stroke fill",
+              animation: allPlatformsConnected ? "none" : "davabridgeLiveFlash 0.8s ease-in-out infinite",
+              textShadow: allPlatformsConnected ? "none" : "0 0 4px #ff0000, 0 0 10px #ff0000, 0 0 18px #dc2626",
+              transition: "color 0.35s ease, text-shadow 0.35s ease"
+            }}
+          >
+            DAVABRIDGE LIVE CHAT
+          </span>
+        </div>
+
+        <div className="davabridge-live-actions">
+          {import.meta.env.DEV && (
+            <button
+              type="button"
+              onClick={onOfflineTestMessage}
+              style={{
+                ...liveButtonStyle,
+                background: "linear-gradient(180deg, #0ea5e9 0%, #0369a1 100%)"
+              }}
+              title="Offline test message"
+            >
+              TEST MESSAGE
+            </button>
+          )}
+
+          {import.meta.env.DEV && (
+            <button
+              type="button"
+              onClick={cycleTestConnections}
+              style={{
+                ...liveButtonStyle,
+                background:
+                  testConnectionStep === null
+                    ? "linear-gradient(180deg, #475569 0%, #1e293b 100%)"
+                    : "linear-gradient(180deg, #f59e0b 0%, #b45309 100%)"
+              }}
+              title="Cycle simulated connection states"
+            >
+              {testConnectionStep === null
+                ? "TEST CONNECTIONS"
+                : `TEST: ${testConnectionStates[testConnectionStep].name}`}
+            </button>
+          )}
+<label
+            style={{
+              ...liveButtonStyle,
+              background: accentColor,
+              display: "inline-block"
+            }}
+          >
+            {lt("addChatBackground")}
+            <input
+              aria-label="Add a background image to Live Chat"
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              onChange={onChatBackgroundChange}
+              style={{ display: "none" }}
+            />
+          </label>
+
+          {chatBackground && (
+            <button
+              type="button"
+              onClick={onClearChatBackground}
+              style={{
+                ...liveButtonStyle,
+                background:
+                  "linear-gradient(180deg, #dc2626 0%, #991b1b 100%)"
+              }}
+            >
+              CLEAR BACKGROUND
+            </button>
+          )}
+        </div>
       </header>
       <style>{`
         @keyframes davabridgeGiftEnter {
@@ -257,7 +715,7 @@ function LiveChatScreen({ t, messages, onBack, messageText, setMessageText, onSe
         }
       `}</style>
 
-      <section style={{ position: "relative", background: "linear-gradient(145deg, #182244 0%, #111831 48%, #090e1d 100%)", border: "3px solid #344264", borderTopColor: "#7182ad", borderLeftColor: "#56698f", borderRightColor: "#11172a", borderBottomColor: "#080c16", borderRadius: 20, height: "calc(100dvh - 82px)", minHeight: 520, display: "flex", flexDirection: "column", overflow: "hidden", boxShadow: "inset 0 2px 0 rgba(255,255,255,.14), inset 0 -8px 18px rgba(0,0,0,.35), 0 12px 0 #050811, 0 22px 38px rgba(0,0,0,.62)" }}>
+      <section style={{ position: "relative", background: "linear-gradient(145deg, #182244 0%, #111831 48%, #090e1d 100%)", border: "3px solid #344264", borderTopColor: "#7182ad", borderLeftColor: "#56698f", borderRightColor: "#11172a", borderBottomColor: "#080c16", borderRadius: 20, height: "calc(100dvh - 110px)", minHeight: 0, maxHeight: "calc(100dvh - 110px)", display: "flex", flexDirection: "column", overflow: "hidden", boxShadow: "inset 0 2px 0 rgba(255,255,255,.14), inset 0 -8px 18px rgba(0,0,0,.35), 0 12px 0 #050811, 0 22px 38px rgba(0,0,0,.62)" }}>
         {giftAlert && (
           <div
             className="davabridge-gift-alert"
@@ -303,7 +761,7 @@ function LiveChatScreen({ t, messages, onBack, messageText, setMessageText, onSe
                       lineHeight: 1
                     }}
                   >
-                    🎁
+                    ðŸŽ
                   </div>
                 )}
               </div>
@@ -321,7 +779,7 @@ function LiveChatScreen({ t, messages, onBack, messageText, setMessageText, onSe
               >
                 <div style={{ fontSize: "clamp(1.5rem, 6vw, 3rem)", fontWeight: 1000 }}>
                   {giftAlert.giftName}
-                  {giftAlert.count > 1 ? ` ×${giftAlert.count}` : ""}
+                  {giftAlert.count > 1 ? ` Ã—${giftAlert.count}` : ""}
                 </div>
 
                 <div style={{ marginTop: 6, color: "#e9d5ff", fontSize: "clamp(1rem, 3vw, 1.35rem)", fontWeight: 900 }}>
@@ -362,7 +820,7 @@ function LiveChatScreen({ t, messages, onBack, messageText, setMessageText, onSe
           </div>
 
         </div>
-        <div id="chat-messages" role="log" aria-live="polite" aria-relevant="additions" aria-label="Combined live chat messages" tabIndex="0" style={{ flex: 1, overflowY: "auto", padding: "clamp(8px, 1.5vw, 12px)", minHeight: 0, position: "relative", zIndex: 2, background: giftAlert ? "transparent" : (chatBackground ? `linear-gradient(rgba(11,16,32,.55), rgba(11,16,32,.55)), url(${chatBackground}) center / cover no-repeat` : "#111831") }}>
+        <div id="chat-messages" role="log" aria-live="polite" aria-relevant="additions" aria-label="Combined live chat messages" tabIndex="0" style={{ flex: 1, overflowY: "auto", padding: "clamp(8px, 1.5vw, 12px)", minHeight: 0, position: "relative", zIndex: 2, background: giftAlert ? "transparent" : (chatBackground ? `linear-gradient(rgba(11,16,32,.55), rgba(11,16,32,.55)), url(${chatBackground}) center / contain no-repeat` : "#111831") }}>
           {messages.length === 0 ? <div style={{ color: "#aeb8d4", textAlign: "center", marginTop: 40 }}>{lt("waitingForMessages")}</div> : messages.map((msg, index) => (
             <div key={msg.id ?? index} style={{ padding: "8px 11px", marginBottom: 7, background: chatBackground ? `${messageBackgroundColor}D9` : messageBackgroundColor, color: messageTextColor, borderRadius: 10, backdropFilter: chatBackground ? "blur(2px)" : "none", borderLeft: `4px solid ${msg.platform === "YouTube" ? youtubeMessageColor : msg.platform === "TikTok" ? tiktokMessageColor : twitchMessageColor}` }}>
               <div style={{ fontSize: ".76rem", color: "#aeb8d4", marginBottom: 4 }}>{msg.platform ?? "Chat"} {"\u2022"} <strong style={{ color: messageTextColor }}>{msg.username ?? "Viewer"}</strong></div>
@@ -474,6 +932,43 @@ export default function App() {
   const [highContrast, setHighContrast] = useState(() => localStorage.getItem("streambridge_high_contrast") === "true");
   const themedPageBackground = highContrast ? "#000" : `radial-gradient(circle at 50% 5%, ${lighterAccent}55 0%, ${accentColor}33 30%, ${themeBackground} 72%)`;
   const [announceMessages, setAnnounceMessages] = useState(() => localStorage.getItem("streambridge_announce_messages") === "true");
+  const [speechVoices, setSpeechVoices] = useState([]);
+  const [selectedVoiceName, setSelectedVoiceName] = useState(() =>
+    localStorage.getItem("davabridge_speech_voice") || ""
+  );
+
+  useEffect(() => {
+    if (!("speechSynthesis" in window)) {
+      return;
+    }
+
+    const loadSpeechVoices = () => {
+      const voices = window.speechSynthesis
+        .getVoices()
+        .slice()
+        .sort((firstVoice, secondVoice) =>
+          `${firstVoice.lang} ${firstVoice.name}`.localeCompare(
+            `${secondVoice.lang} ${secondVoice.name}`
+          )
+        );
+
+      setSpeechVoices(voices);
+    };
+
+    loadSpeechVoices();
+
+    window.speechSynthesis.addEventListener(
+      "voiceschanged",
+      loadSpeechVoices
+    );
+
+    return () => {
+      window.speechSynthesis.removeEventListener(
+        "voiceschanged",
+        loadSpeechVoices
+      );
+    };
+  }, []);
   const [uiSoundsEnabled, setUiSoundsEnabled] = useState(() =>
     localStorage.getItem("davabridge_ui_sounds") === "true"
   );
@@ -1232,15 +1727,21 @@ if (data.type === "tiktok_follow") {
   ].slice(-100));
 }
 if (data.type === "tiktok_join") {
-  setMessages((current) => [
-    ...current,
-    {
-      id: `tiktok-join-${Date.now()}-${Math.random()}`,
-      platform: "TikTok",
-      username: cleanChatText(data.username || "TikTok viewer").slice(0, 80),
-      text: "Joined the LIVE",
-    },
-  ].slice(-100));
+  const joinedUsername = cleanChatText(
+    data.username || "TikTok viewer"
+  ).slice(0, 80);
+
+  window.setTimeout(() => {
+    setMessages((current) => [
+      ...current,
+      {
+        id: `tiktok-join-${Date.now()}-${Math.random()}`,
+        platform: "TikTok",
+        username: joinedUsername,
+        text: "Joined the LIVE",
+      },
+    ].slice(-100));
+  }, 10000);
 }
 if (data.type === "tiktok_like") {
   const likeCount = Math.max(0, Number(data.count || 0));
@@ -2218,7 +2719,58 @@ const sendTwitchMessage = async (textOverride) => { const text = (textOverride ?
     );
   }
 
-  if (showLiveChat) return <LiveChatScreen t={t} messages={messages} onBack={() => setShowLiveChat(false)} messageText={chatInput} setMessageText={setChatInput} onSend={sendSelectedMessage} canSend={canSend} twitchStatus={twitchStatus} youtubeStatus={youtubeStatus} tiktokStatus={tiktokStatus} facebookStatus={facebookStatus} kickStatus={kickStatus} mixcloudStatus={mixcloudStatus} twitchConnected={twitchConnected} youtubeConnected={youtubeConnected} facebookConnected={facebookConnected} kickConnected={kickConnected} mixcloudConnected={mixcloudConnected} twitchViewers={twitchViewers} youtubeViewers={youtubeViewers} facebookViewers={facebookViewers} kickViewers={kickViewers} mixcloudViewers={mixcloudViewers} tiktokViewers={tiktokViewers} tiktokLikes={tiktokLikes} sendTarget={sendTarget} setSendTarget={setSendTarget} tiktokConnected={tiktokConnected} accentColor={accentColor} theme={theme} largeText={largeText} highContrast={highContrast} announceMessages={announceMessages} chatBackground={chatBackground} onChatBackgroundChange={onChatBackgroundChange} onClearChatBackground={clearChatBackground} twitchMessageColor={twitchMessageColor} youtubeMessageColor={youtubeMessageColor} tiktokMessageColor={tiktokMessageColor} messageBackgroundColor={messageBackgroundColor} messageTextColor={messageTextColor} giftAlert={giftAlert} />;
+  const offlineTestIndexRef = useRef(0);
+
+  const addOfflineTestMessage = () => {
+    const tests = [
+      {
+        platform: "TikTok",
+        username: "BumbleSquat36",
+        text: "Great stream tonight!"
+      },
+      {
+        platform: "TikTok",
+        username: "Mark",
+        text: "Joined the LIVE"
+      },
+      {
+        platform: "TikTok",
+        username: "Sarah",
+        text: "Followed the LIVE"
+      },
+      {
+        platform: "TikTok",
+        username: "DJJack36",
+        text: "Sent 20 likes. Total: 20"
+      },
+      {
+        platform: "TikTok",
+        username: "Alex",
+        text: "Sent Rose x3"
+      },
+      {
+        platform: "Twitch",
+        username: "mark_1980",
+        text: "What tune is this?"
+      }
+    ];
+
+    const test =
+      tests[offlineTestIndexRef.current % tests.length];
+
+    offlineTestIndexRef.current += 1;
+
+    setMessages((current) => [
+      ...current,
+      {
+        ...test,
+        id: `offline-test-${Date.now()}-${offlineTestIndexRef.current}`,
+        testMessage: true
+      }
+    ].slice(-100));
+  };
+
+  if (showLiveChat) return <LiveChatScreen t={t} messages={messages} onBack={() => setShowLiveChat(false)} messageText={chatInput} setMessageText={setChatInput} onSend={sendSelectedMessage} canSend={canSend} twitchStatus={twitchStatus} youtubeStatus={youtubeStatus} tiktokStatus={tiktokStatus} facebookStatus={facebookStatus} kickStatus={kickStatus} mixcloudStatus={mixcloudStatus} twitchConnected={twitchConnected} youtubeConnected={youtubeConnected} facebookConnected={facebookConnected} kickConnected={kickConnected} mixcloudConnected={mixcloudConnected} twitchViewers={twitchViewers} youtubeViewers={youtubeViewers} facebookViewers={facebookViewers} kickViewers={kickViewers} mixcloudViewers={mixcloudViewers} tiktokViewers={tiktokViewers} tiktokLikes={tiktokLikes} sendTarget={sendTarget} setSendTarget={setSendTarget} tiktokConnected={tiktokConnected} accentColor={accentColor} theme={theme} largeText={largeText} highContrast={highContrast} announceMessages={announceMessages} selectedVoiceName={selectedVoiceName} chatBackground={chatBackground} onChatBackgroundChange={onChatBackgroundChange} onClearChatBackground={clearChatBackground} twitchMessageColor={twitchMessageColor} youtubeMessageColor={youtubeMessageColor} tiktokMessageColor={tiktokMessageColor} messageBackgroundColor={messageBackgroundColor} messageTextColor={messageTextColor} giftAlert={giftAlert} onOfflineTestMessage={addOfflineTestMessage} />;
 
   const startProCheckout = async () => {
   try {
@@ -2493,10 +3045,10 @@ const homeCard = {
 <section style={{ marginBottom: 22, padding: "22px", borderRadius: 20, textAlign: "center", border: `1px solid ${lighterAccent}88`, background: "rgba(124,58,237,.12)" }}>
           <div style={{ color: lighterAccent, fontWeight: 900 }}>DAVABRIDGE PRO</div>
           <h2>Unlock DavaBridge Pro</h2>
-          <p style={{ fontSize: "1.25rem", fontWeight: 900 }}>£4.99 / month</p>
+          <p style={{ fontSize: "1.25rem", fontWeight: 900 }}>Â£4.99 / month</p>
           <p>Upgrade to DavaBridge Pro and unlock premium DavaBridge features.</p>
           <button type="button" onClick={startProCheckout} style={{ ...themedButtonStyle, width: "100%", maxWidth: 360 }}>
-            UPGRADE TO PRO - £4.99/MONTH
+            UPGRADE TO PRO - Â£4.99/MONTH
           </button>
         </section>
         <details style={{ border: "1px solid rgba(148,163,184,.22)", borderRadius: 18, background: "rgba(15,23,42,.66)", overflow: "hidden" }}>
@@ -2544,7 +3096,49 @@ const homeCard = {
               <legend><b>Accessibility</b></legend>
               <label><input type="checkbox" checked={largeText} onChange={(event) => { setLargeText(event.target.checked); localStorage.setItem("streambridge_large_text", String(event.target.checked)); }} /> Large text</label><br />
               <label><input type="checkbox" checked={highContrast} onChange={(event) => { setHighContrast(event.target.checked); localStorage.setItem("streambridge_high_contrast", String(event.target.checked)); }} /> High contrast</label><br />
-              <label><input type="checkbox" checked={announceMessages} onChange={(event) => { setAnnounceMessages(event.target.checked); localStorage.setItem("streambridge_announce_messages", String(event.target.checked)); }} /> Read new chat messages aloud</label><br />
+              <label><input type="checkbox" checked={announceMessages} onChange={(event) => { setAnnounceMessages(event.target.checked); localStorage.setItem("streambridge_announce_messages", String(event.target.checked)); }} /> Read new chat messages aloud and listen for "Repeat"</label><br />
+              <label style={{ display: "inline-flex", gap: 8, alignItems: "center", flexWrap: "wrap", margin: "10px 0" }}>
+                <b>Reading voice</b>
+                <select
+                  aria-label="Choose the voice used to read chat messages"
+                  value={selectedVoiceName}
+                  disabled={!speechVoices.length}
+                  onChange={(event) => {
+                    const voiceName = event.target.value;
+
+                    setSelectedVoiceName(voiceName);
+
+                    if (voiceName) {
+                      localStorage.setItem(
+                        "davabridge_speech_voice",
+                        voiceName
+                      );
+                    } else {
+                      localStorage.removeItem(
+                        "davabridge_speech_voice"
+                      );
+                    }
+                  }}
+                  style={{
+                    maxWidth: "min(420px, 100%)",
+                    padding: "8px 10px",
+                    borderRadius: 9
+                  }}
+                >
+                  <option value="">Device default voice</option>
+                  {speechVoices.map((voice) => (
+                    <option
+                      key={`${voice.name}-${voice.lang}`}
+                      value={voice.name}
+                    >
+                      {voice.name} ({voice.lang})
+                    </option>
+                  ))}
+                </select>
+              </label><br />
+              <small style={{ display: "block", marginBottom: 10, color: "#94a3b8" }}>
+                Say "Repeat" to hear the latest message again. New messages wait and catch up afterwards.
+              </small>
               <label><input type="checkbox" checked={uiSoundsEnabled} onChange={(event) => { setUiSoundsEnabled(event.target.checked); localStorage.setItem("davabridge_ui_sounds", String(event.target.checked)); }} /> UI Sounds (button clicks)</label><br />
             </fieldset>
 
@@ -2828,6 +3422,33 @@ const homeCard = {
     </main>
   );
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

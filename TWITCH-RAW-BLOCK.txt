@@ -1,0 +1,250 @@
+        if (facebookResult) {
+          window.history.replaceState(
+            {},
+            document.title,
+            window.location.pathname
+          );
+        }
+      }
+    };
+
+    loadFacebookStatus();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+  const connectTikTok = () => { tiktokManualDisconnectRef.current = false; sessionStorage.setItem("streambridge_setup_in_progress", "true"); sessionStorage.removeItem("streambridge_setup_complete"); setTiktokStatus("Opening secure TikTok sign-in..."); window.location.href = window.location.hostname === "localhost" ? "http://localhost:3000/auth/tiktok" : "/auth/tiktok"; };
+  const disconnectTikTok = () => { tiktokManualDisconnectRef.current = true; clearTimeout(tiktokReconnectTimerRef.current); if (tiktokSocketRef.current?.readyState === WebSocket.OPEN) tiktokSocketRef.current.send(JSON.stringify({ type: "disconnect_tiktok" })); setTiktokConnected(false); setTiktokStatus("Not connected"); };
+  const connectTwitch = () => { sessionStorage.setItem("streambridge_setup_in_progress", "true"); sessionStorage.removeItem("streambridge_setup_complete"); sessionStorage.removeItem("youtube_oauth_pending"); const redirectUri = window.location.origin + "/"; window.location.href = "https://id.twitch.tv/oauth2/authorize" + "?response_type=token" + `&client_id=${TWITCH_CLIENT_ID}` + `&redirect_uri=${encodeURIComponent(redirectUri)}` + "&scope=user%3Aread%3Achat+user%3Awrite%3Achat&force_verify=true"; };
+  const connectYouTube = () => { sessionStorage.setItem("streambridge_setup_in_progress", "true"); sessionStorage.removeItem("streambridge_setup_complete"); const state = crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`; sessionStorage.setItem("youtube_oauth_pending", "true"); sessionStorage.setItem("youtube_oauth_state", state); const params = new URLSearchParams({ client_id: YOUTUBE_CLIENT_ID, redirect_uri: getYouTubeRedirectUri(), response_type: "token", scope: YOUTUBE_SCOPE, include_granted_scopes: "true", state, prompt: "consent" }); window.location.href = `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`; };
+  const disconnectYouTube = () => { sessionStorage.removeItem("youtube_access_token"); sessionStorage.removeItem("youtube_oauth_pending"); sessionStorage.removeItem("youtube_oauth_state"); setYoutubeConnected(false); setYoutubeLiveChatId(""); setYoutubeStatus("Not connected"); clearTimeout(youtubePollTimerRef.current); };
+  const chooseChannel = () => { try { const saved = saveTwitchChannel(twitchChannel); setTwitchChannel(saved); setActiveChannel(saved); setMessages([]); setTwitchStatus(`Channel saved: ${saved}. Connecting...`); } catch (error) { setTwitchStatus(error.message); } };
+
+  useEffect(() => { const hash = new URLSearchParams(window.location.hash.substring(1)); const token = hash.get("access_token"); const error = hash.get("error"); if (!token && !error) return; const youtubePending = sessionStorage.getItem("youtube_oauth_pending") === "true"; if (youtubePending) { const expectedState = sessionStorage.getItem("youtube_oauth_state"); const returnedState = hash.get("state"); sessionStorage.removeItem("youtube_oauth_pending"); sessionStorage.removeItem("youtube_oauth_state"); if (error) setYoutubeStatus(`YouTube connection failed: ${error}`); else if (!expectedState || returnedState !== expectedState) setYoutubeStatus("YouTube connection stopped because the security check failed."); else { sessionStorage.setItem("youtube_access_token", token); localStorage.setItem("streambridge_youtube_configured", "true"); sessionStorage.setItem("streambridge_setup_in_progress", "true"); setStartupFinished(true); setShowLiveChat(false); setYoutubeConnected(true); setYoutubeStatus("YouTube connected. Looking for an active live broadcast..."); } } else if (token) {
+  sessionStorage.setItem("twitch_access_token", token);
+  localStorage.setItem("streambridge_twitch_configured", "true");
+
+  localStorage.setItem("streambridge_setup_complete", "true");
+  sessionStorage.setItem("streambridge_setup_complete", "true");
+  sessionStorage.removeItem("streambridge_setup_in_progress");
+
+  setStartupFinished(true);
+  setSetupComplete(true);
+  setShowLiveChat(false);
+} window.history.replaceState({}, document.title, window.location.pathname); }, []);
+
+  useEffect(() => {
+    const savedToken = sessionStorage.getItem("twitch_access_token");
+    if (!savedToken) return;
+    if (!activeChannel) {
+      setTwitchConnected(false);
+      setTwitchStatus("Twitch connected. Enter a channel name below.");
+      return;
+    }
+
+    let cancelled = false;
+    let reconnectAttempts = 0;
+    let activeSocket = null;
+
+    const closeSocket = () => {
+      if (!activeSocket) return;
+      activeSocket.onclose = null;
+      activeSocket.close();
+      activeSocket = null;
+      socketRef.current = null;
+    };
+
+    const scheduleReconnect = (openSocket) => {
+      if (cancelled) return;
+      reconnectAttempts += 1;
+      const delay = Math.min(10000, 1500 * reconnectAttempts);
+      setTwitchConnected(false);
+      setTwitchStatus("Twitch chat disconnected. Reconnecting automatically...");
+      clearTimeout(reconnectTimerRef.current);
+      reconnectTimerRef.current = setTimeout(() => {
+        if (!cancelled) openSocket("wss://eventsub.wss.twitch.tv/ws", true);
+      }, delay);
+    };
+
+    const startTwitchChat = async () => {
+      try {
+        setTwitchConnected(false);
+        setTwitchStatus("Checking Twitch login...");
+
+        const validationResponse = await fetch("https://id.twitch.tv/oauth2/validate", {
+          headers: { Authorization: `OAuth ${savedToken}` },
+        });
+        if (!validationResponse.ok) {
+          throw new Error("Twitch login expired. Click Reconnect Twitch.");
+        }
+
+        const user = await validationResponse.json();
+        const scopes = Array.isArray(user.scopes) ? user.scopes : [];
+        if (!scopes.includes("user:read:chat")) {
+          throw new Error("Twitch receive permission is missing. Click Reconnect Twitch and approve chat access.");
+        }
+        if (cancelled) return;
+
+        const channelResponse = await fetch(
+          `https://api.twitch.tv/helix/users?login=${encodeURIComponent(activeChannel)}`,
+          {
+            headers: {
+              Authorization: `Bearer ${savedToken}`,
+              "Client-Id": TWITCH_CLIENT_ID,
+            },
+          }
+        );
+        if (!channelResponse.ok) throw new Error("Could not look up that Twitch channel.");
+
+        const channelResult = await channelResponse.json();
+        const broadcaster = channelResult.data?.[0];
+        if (!broadcaster) throw new Error(`Twitch channel '${activeChannel}' was not found.`);
+        if (cancelled) return;
+
+        setTwitchUser({ ...user, broadcaster_user_id: broadcaster.id });
+
+        const openSocket = (url, shouldSubscribe) => {
+          if (cancelled) return;
+          setTwitchConnected(false);
+          setTwitchStatus(shouldSubscribe
+            ? `Opening ${broadcaster.login}'s Twitch chat...`
+            : "Twitch requested a secure reconnect...");
+
+          const socket = new WebSocket(url);
+          activeSocket = socket;
+          socketRef.current = socket;
+
+          socket.onopen = () => {
+            reconnectAttempts = 0;
+            setTwitchStatus(shouldSubscribe
+              ? "Twitch socket open. Waiting for session..."
+              : "Twitch reconnect socket open. Waiting for confirmation...");
+          };
+
+          socket.onmessage = async (messageEvent) => {
+            try {
+              const packet = JSON.parse(messageEvent.data);
+              const messageType = packet.metadata?.message_type;
+
+              if (messageType === "session_welcome") {
+                if (!shouldSubscribe) {
+                  setTwitchConnected(true);
+                  setTwitchStatus(`Listening to ${broadcaster.login}'s Twitch chat`);
+                  return;
+                }
+
+                const sessionId = packet.payload?.session?.id;
+                if (!sessionId) throw new Error("Twitch did not provide a session ID.");
+
+                setTwitchStatus(`Subscribing to ${broadcaster.login}'s incoming chat...`);
+                const subscriptionResponse = await fetch(
+                  "https://api.twitch.tv/helix/eventsub/subscriptions",
+                  {
+                    method: "POST",
+                    headers: {
+                      Authorization: `Bearer ${savedToken}`,
+                      "Client-Id": TWITCH_CLIENT_ID,
+                      "Content-Type": "application/json",
+                    },
+                    body: JSON.stringify({
+                      type: "channel.chat.message",
+                      version: "1",
+                      condition: {
+                        broadcaster_user_id: broadcaster.id,
+                        user_id: user.user_id,
+                      },
+                      transport: {
+                        method: "websocket",
+                        session_id: sessionId,
+                      },
+                    }),
+                  }
+                );
+
+                const responseText = await subscriptionResponse.text();
+                let responseData = null;
+                try {
+                  responseData = responseText ? JSON.parse(responseText) : null;
+                } catch {
+                  responseData = null;
+                }
+
+                if (!subscriptionResponse.ok) {
+                  const detail = responseData?.message || responseText || `HTTP ${subscriptionResponse.status}`;
+                  throw new Error(`Twitch receive subscription failed: ${detail}`);
+                }
+
+                const subscriptionStatus = responseData?.data?.[0]?.status;
+                if (subscriptionStatus && subscriptionStatus !== "enabled") {
+                  throw new Error(`Twitch subscription status: ${subscriptionStatus}`);
+                }
+
+                setTwitchConnected(true);
+                setTwitchStatus(`Listening to ${broadcaster.login}'s Twitch chat`);
+                return;
+              }
+
+              if (messageType === "notification") {
+                const event = packet.payload?.event;
+                if (!event) return;
+                const text = cleanChatText(event.message?.text || "");
+                if (!text) return;
+                const incomingId = packet.metadata?.message_id || `twitch-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+                setMessages((current) => current.some((item) => item.id === incomingId)
+                  ? current
+                  : [...current, {
+                      id: incomingId,
+                      platform: "Twitch",
+                      username: cleanChatText(event.chatter_user_name || event.chatter_user_login || "Twitch viewer").slice(0, 80),
+                      text,
+                    }].slice(-100));
+                return;
+              }
+
+              if (messageType === "session_reconnect") {
+                const reconnectUrl = packet.payload?.session?.reconnect_url;
+                if (!reconnectUrl) throw new Error("Twitch reconnect URL was missing.");
+                const oldSocket = activeSocket;
+                openSocket(reconnectUrl, false);
+                if (oldSocket && oldSocket !== activeSocket) {
+                  oldSocket.onclose = null;
+                  oldSocket.close();
+                }
+                return;
+              }
+
+              if (messageType === "revocation") {
+                const reason = packet.payload?.subscription?.status || "unknown reason";
+                setTwitchConnected(false);
+                setTwitchStatus(`Twitch receive permission was revoked: ${reason}`);
+              }
+            } catch (error) {
+              setTwitchConnected(false);
+              setTwitchStatus(error.message || "Twitch chat connection error");
+            }
+          };
+
+          socket.onerror = () => {
+            setTwitchConnected(false);
+            setTwitchStatus("Twitch chat socket error.");
+          };
+
+          socket.onclose = () => {
+            if (cancelled || socket !== activeSocket) return;
+            scheduleReconnect(openSocket);
+          };
+        };
+
+        openSocket("wss://eventsub.wss.twitch.tv/ws", true);
+      } catch (error) {
+        setTwitchConnected(false);
+        setTwitchStatus(error.message || "Could not connect to Twitch chat");
+      }
+    };
+
+    startTwitchChat();
+
+    return () => {
+      cancelled = true;
+      clearTimeout(reconnectTimerRef.current);

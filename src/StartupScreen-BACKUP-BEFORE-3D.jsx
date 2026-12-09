@@ -66,7 +66,7 @@ export default function StartupScreen({ onContinue, onSkipSetup }) {
           height: 100vh;
           overflow: hidden;
 
-          background-image: url("/streambridge-welcome-new.png");
+          background-image: url("/davabridge-welcome-new.png");
           background-position: center center;
           background-repeat: no-repeat;
           background-size: contain;

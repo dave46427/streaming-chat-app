@@ -1,0 +1,1936 @@
+=== APP.JSX PLATFORM REFERENCES ===
+
+  src\App.jsx:121:  { id: "youtube", name: "YouTube", server: "rtmps://a.rtmps.youtube.com/live2", key: "", enabled: true },
+  src\App.jsx:122:  { id: "twitch", name: "Twitch", server: "rtmp://live.twitch.tv/app", key: "", enabled: true },
+> src\App.jsx:123:  { id: "facebook", name: "Facebook", server: "rtmps://live-api-s.facebook.com:443/rtmp/", key: "", enabled: false },
+  src\App.jsx:124:  { id: "tiktok", name: "TikTok", server: "Paste the server URL from TikTok LIVE", key: "", enabled: false },
+  src\App.jsx:125:];
+  src\App.jsx:126:
+  src\App.jsx:127:const liveButtonStyle = {
+  src\App.jsx:140:};
+  src\App.jsx:141:
+> src\App.jsx:142:function LiveChatScreen({ t, messages, onBack, messageText, setMessageText, onSend, canSend, twitchStatus, youtubeStatus, tiktokStatus, facebookStatus, kickStatus, mixcloudStatus, twitchConnected, youtubeConnected, facebookConnected, kickConnected, mixcloudConnected, twitchViewers, youtubeViewers, facebookViewers, kickViewers, mixcloudViewers, tiktokViewers, tiktokLikes, 
+sendTarget, tiktokConnected, setSendTarget, accentColor, theme, largeText, highContrast, announceMessages, chatBackground, onChatBackgroundChange, onClearChatBackground, twitchMessageColor, youtubeMessageColor, tiktokMessageColor, messageBackgroundColor, messageTextColor, giftAlert }) {
+  src\App.jsx:143:  const chatEndRef = useRef(null);
+  src\App.jsx:144:  const messageInputRef = useRef(null);
+  src\App.jsx:145:  const lastAnnouncedMessageRef = useRef(null);
+  src\App.jsx:146:
+  src\App.jsx:152:    combinedChatTitle: "Combined Chat",
+  src\App.jsx:153:    waitingForMessages: "Waiting for live messages...",
+> src\App.jsx:154:    sendToKick: "SEND TO KICK",
+> src\App.jsx:155:    sendToMixcloud: "SEND TO MIXCLOUD"
+  src\App.jsx:156:  };
+  src\App.jsx:157:
+  src\App.jsx:158:  const lt = (key) => {
+  src\App.jsx:159:    const translated = typeof t === "function" ? t(key) : "";
+  src\App.jsx:357:            <div style={{ color: youtubeConnected ? "#70f0a0" : "#ff5c5c", fontSize: ".76rem" }}><strong>YouTube:</strong> {youtubeStatus} | Viewers: {Number(youtubeViewers || 0).toLocaleString()}</div>
+  src\App.jsx:358:            <div style={{ color: tiktokConnected ? "#70f0a0" : "#ff5c5c", fontSize: ".76rem" }}><strong>TikTok:</strong> {tiktokConnected ? tiktokStatus : "Not connected"} | Viewers: {Number(tiktokViewers || 0).toLocaleString()} | Likes: {Number(tiktokLikes || 0).toLocaleString()}</div>
+> src\App.jsx:359:            <div style={{ color: facebookConnected ? "#70f0a0" : "#ff5c5c", fontSize: ".76rem" }}><strong>Facebook:</strong> {facebookStatus} | Viewers: {Number(facebookViewers || 0).toLocaleString()}</div>
+> src\App.jsx:360:            <div style={{ color: kickConnected ? "#70f0a0" : "#ff5c5c", fontSize: ".76rem" }}><strong>Kick:</strong> {kickStatus} | Viewers: {Number(kickViewers || 0).toLocaleString()}</div>
+> src\App.jsx:361:            <div style={{ color: mixcloudConnected ? "#70f0a0" : "#ff5c5c", fontSize: ".76rem" }}><strong>Mixcloud:</strong> {mixcloudStatus} | Viewers: {Number(mixcloudViewers || 0).toLocaleString()}</div>
+  src\App.jsx:362:          </div>
+  src\App.jsx:363:
+  src\App.jsx:364:        </div>
+  src\App.jsx:365:        <div id="chat-messages" role="log" aria-live="polite" aria-relevant="additions" aria-label="Combined live chat messages" tabIndex="0" style={{ flex: 1, overflowY: "auto", padding: "clamp(8px, 1.5vw, 12px)", minHeight: 0, position: "relative", zIndex: 2, background: giftAlert ? "transparent" : (chatBackground ? `linear-gradient(rgba(11,16,32,.55), rgba(11,16,32,.55)), 
+url(${chatBackground}) center / cover no-repeat` : "#111831") }}>
+  src\App.jsx:377:            <option value="youtube">YouTube</option>
+  src\App.jsx:378:            <option value="tiktok">TikTok</option>
+> src\App.jsx:379:            <option value="facebook">Facebook</option>
+> src\App.jsx:380:            <option value="kick">Kick</option>
+> src\App.jsx:381:            <option value="mixcloud">Mixcloud</option>
+  src\App.jsx:382:            <option value="all">Send to Everyone</option>
+  src\App.jsx:383:          </select>
+  src\App.jsx:384:          <label htmlFor="live-chat-message" style={{ position: "absolute", width: 1, height: 1, overflow: "hidden" }}>Live chat message</label><input ref={messageInputRef} id="live-chat-message" aria-label="Live chat message. Press Alt plus L to focus this box" maxLength={500} value={messageText} onChange={(event) => 
+setMessageText(expandEmojiWords(cleanChatText(event.target.value)))} placeholder="Start typing... (try: fire)" style={{ flex: "1 1 220px", padding: "12px 14px", borderRadius: 11, border: "2px solid #080c18", borderTopColor: "#070a13", borderLeftColor: "#070a13", borderRightColor: "#526181", borderBottomColor: "#526181", background: "linear-gradient(180deg, #0b1122 0%, #182440 100%)", color: 
+"white", fontSize: "1rem", boxShadow: "inset 0 5px 10px rgba(0,0,0,.78), inset 0 -1px 0 rgba(255,255,255,.1), 0 2px 0 rgba(255,255,255,.1)", outline: "none" }} />
+  src\App.jsx:385:          <button
+  src\App.jsx:398:                : sendTarget === "tiktok"
+  src\App.jsx:399:                  ? "SEND TO TIKTOK"
+> src\App.jsx:400:                  : sendTarget === "facebook"
+> src\App.jsx:401:                    ? "SEND TO FACEBOOK"
+> src\App.jsx:402:                    : sendTarget === "kick"
+> src\App.jsx:403:                      ? lt("sendToKick")
+> src\App.jsx:404:                      : sendTarget === "mixcloud"
+> src\App.jsx:405:                        ? lt("sendToMixcloud")
+  src\App.jsx:406:                        : "SEND"}
+  src\App.jsx:407:          </button>
+  src\App.jsx:408:        </form>
+  src\App.jsx:409:      </section>
+  src\App.jsx:518:const [youtubeStatus, setYoutubeStatus] = useState("Not connected");
+  src\App.jsx:519:const [youtubeLiveChatId, setYoutubeLiveChatId] = useState("");
+> src\App.jsx:520:const [youtubeViewers, setYoutubeViewers] = useState(0); const [facebookConnected, setFacebookConnected] = useState(false); const [facebookStatus, setFacebookStatus] = useState("Not connected"); const [facebookViewers, setFacebookViewers] = useState(0); const [facebookPages, setFacebookPages] = useState([]);
+  src\App.jsx:521:    const [tiktokUsername, setTiktokUsername] = useState(() => localStorage.getItem("tiktok_username") || ""); const [tiktokConnected, setTiktokConnected] = useState(false); const [tiktokStatus, setTiktokStatus] = useState("Not connected"); const [tiktokViewers, setTiktokViewers] = useState(0); const [tiktokLikes, setTiktokLikes] = useState(0);
+> src\App.jsx:522:  const [mixcloudConnected, setMixcloudConnected] = useState(false);
+> src\App.jsx:523:  const [mixcloudStatus, setMixcloudStatus] = useState("Not connected");
+> src\App.jsx:524:  const [mixcloudUser, setMixcloudUser] = useState("");
+> src\App.jsx:525:  const [mixcloudViewers, setMixcloudViewers] = useState(0);
+  src\App.jsx:526:
+> src\App.jsx:527:  const [kickConnected, setKickConnected] = useState(false);
+> src\App.jsx:528:  const [kickStatus, setKickStatus] = useState("Not connected");
+> src\App.jsx:529:  const [kickUser, setKickUser] = useState("");
+> src\App.jsx:530:  const [kickViewers, setKickViewers] = useState(0);
+  src\App.jsx:531:
+  src\App.jsx:532:  const [messages, setMessages] = useState([]); const [chatInput, setChatInput] = useState(""); const [sendTarget, setSendTarget] = useState("twitch"); const [platforms, setPlatforms] = useState(defaults); const [live, setLive] = useState(false); const [showLiveChat, setShowLiveChat] = useState(false);
+  src\App.jsx:533:  const [giftAlert, setGiftAlert] = useState(null);
+  src\App.jsx:534:  const [giftSoundPreset, setGiftSoundPreset] = useState(() =>
+  src\App.jsx:1001:  useEffect(() => {
+  src\App.jsx:1002:    const params = new URLSearchParams(window.location.search);
+> src\App.jsx:1003:    const mixcloudResult = params.get("mixcloud");
+> src\App.jsx:1004:    const mixcloudMessage = params.get("message");
+  src\App.jsx:1005:
+> src\App.jsx:1006:    if (mixcloudResult === "connected") {
+> src\App.jsx:1007:      setMixcloudStatus("Mixcloud connected. Checking account...");
+> src\App.jsx:1008:      refreshMixcloudStatus();
+> src\App.jsx:1009:    } else if (mixcloudResult === "error") {
+> src\App.jsx:1010:      setMixcloudConnected(false);
+> src\App.jsx:1011:      setMixcloudStatus(
+> src\App.jsx:1012:        mixcloudMessage || "Mixcloud could not be connected."
+  src\App.jsx:1013:      );
+  src\App.jsx:1014:    } else {
+> src\App.jsx:1015:      refreshMixcloudStatus();
+  src\App.jsx:1016:    }
+  src\App.jsx:1017:
+> src\App.jsx:1018:    if (mixcloudResult) {
+> src\App.jsx:1019:      params.delete("mixcloud");
+  src\App.jsx:1020:      params.delete("message");
+  src\App.jsx:1021:
+  src\App.jsx:1022:      const query = params.toString();
+  src\App.jsx:1023:
+  src\App.jsx:1035:  }, []);
+  src\App.jsx:1036:
+> src\App.jsx:1037:  const refreshMixcloudStatus = async () => {
+  src\App.jsx:1038:    try {
+> src\App.jsx:1039:      const response = await fetch("/api/mixcloud/status", {
+  src\App.jsx:1040:        cache: "no-store"
+  src\App.jsx:1041:      });
+  src\App.jsx:1042:
+  src\App.jsx:1043:      const data = await response.json();
+  src\App.jsx:1044:
+  src\App.jsx:1045:      if (!response.ok || !data.ok) {
+> src\App.jsx:1046:        setMixcloudConnected(false);
+> src\App.jsx:1047:        setMixcloudUser("");
+> src\App.jsx:1048:        setMixcloudStatus(data.error || "Mixcloud needs reconnecting");
+  src\App.jsx:1049:        return;
+  src\App.jsx:1050:      }
+  src\App.jsx:1051:
+  src\App.jsx:1052:      const connected = Boolean(data.connected);
+  src\App.jsx:1053:      const userName = String(data.displayName || data.userName || "");
+  src\App.jsx:1054:
+> src\App.jsx:1055:      setMixcloudConnected(connected);
+> src\App.jsx:1056:      setMixcloudUser(userName);
+  src\App.jsx:1057:
+> src\App.jsx:1058:      setMixcloudStatus(
+  src\App.jsx:1059:        connected
+  src\App.jsx:1060:          ? `Connected${userName ? ` as ${userName}` : ""}`
+  src\App.jsx:1061:          : data.error || "Not connected"
+  src\App.jsx:1062:      );
+  src\App.jsx:1064:      if (connected) {
+  src\App.jsx:1065:        localStorage.setItem(
+> src\App.jsx:1066:          "streambridge_mixcloud_configured",
+  src\App.jsx:1067:          "true"
+  src\App.jsx:1068:        );
+  src\App.jsx:1069:      }
+  src\App.jsx:1070:    } catch (error) {
+> src\App.jsx:1071:      setMixcloudConnected(false);
+> src\App.jsx:1072:      setMixcloudUser("");
+> src\App.jsx:1073:      setMixcloudStatus(
+> src\App.jsx:1074:        `Mixcloud status failed: ${error.message}`
+  src\App.jsx:1075:      );
+  src\App.jsx:1076:    }
+  src\App.jsx:1077:  };
+  src\App.jsx:1078:
+> src\App.jsx:1079:  const refreshKickStatus = async () => {
+  src\App.jsx:1080:    try {
+> src\App.jsx:1081:      const response = await fetch("/api/kick/status", {
+  src\App.jsx:1082:        cache: "no-store"
+  src\App.jsx:1083:      });
+  src\App.jsx:1084:
+  src\App.jsx:1085:      const data = await response.json();
+  src\App.jsx:1086:
+  src\App.jsx:1087:      if (!response.ok || !data.ok) {
+> src\App.jsx:1088:        setKickConnected(false);
+> src\App.jsx:1089:        setKickUser("");
+> src\App.jsx:1090:        setKickStatus(data.error || "Kick needs reconnecting");
+  src\App.jsx:1091:        return;
+  src\App.jsx:1092:      }
+  src\App.jsx:1093:
+  src\App.jsx:1094:      const connected = Boolean(data.connected);
+  src\App.jsx:1095:
+> src\App.jsx:1096:      setKickConnected(connected);
+> src\App.jsx:1097:      setKickUser(String(data.userName || ""));
+> src\App.jsx:1098:      setKickStatus(
+  src\App.jsx:1099:        connected
+  src\App.jsx:1100:          ? `Connected${data.userName ? ` as ${data.userName}` : ""}`
+  src\App.jsx:1101:          : data.error || "Not connected"
+  src\App.jsx:1102:      );
+  src\App.jsx:1103:
+  src\App.jsx:1104:      if (connected) {
+> src\App.jsx:1105:        localStorage.setItem("streambridge_kick_configured", "true");
+  src\App.jsx:1106:      }
+  src\App.jsx:1107:    } catch (error) {
+> src\App.jsx:1108:      setKickConnected(false);
+> src\App.jsx:1109:      setKickStatus(`Kick status failed: ${error.message}`);
+  src\App.jsx:1110:    }
+  src\App.jsx:1111:  };
+  src\App.jsx:1112:
+> src\App.jsx:1113:  const connectKick = () => {
+> src\App.jsx:1114:    setKickStatus("Opening Kick sign-in...");
+> src\App.jsx:1115:    window.location.href = "/auth/kick";
+  src\App.jsx:1116:  };
+  src\App.jsx:1117:
+  src\App.jsx:1118:  useEffect(() => {
+  src\App.jsx:1119:    const params = new URLSearchParams(window.location.search);
+> src\App.jsx:1120:    const kickResult = params.get("kick");
+> src\App.jsx:1121:    const kickMessage = params.get("message");
+  src\App.jsx:1122:
+> src\App.jsx:1123:    if (kickResult === "connected") {
+> src\App.jsx:1124:      setKickStatus("Kick connected. Checking account...");
+> src\App.jsx:1125:      refreshKickStatus();
+> src\App.jsx:1126:    } else if (kickResult === "error") {
+> src\App.jsx:1127:      setKickConnected(false);
+> src\App.jsx:1128:      setKickStatus(kickMessage || "Kick could not be connected.");
+  src\App.jsx:1129:    } else {
+> src\App.jsx:1130:      refreshKickStatus();
+  src\App.jsx:1131:    }
+  src\App.jsx:1132:
+> src\App.jsx:1133:    if (kickResult) {
+> src\App.jsx:1134:      params.delete("kick");
+  src\App.jsx:1135:      params.delete("message");
+  src\App.jsx:1136:
+  src\App.jsx:1137:      const query = params.toString();
+  src\App.jsx:1138:      const cleanUrl =
+  src\App.jsx:1224:  ].slice(-100));
+  src\App.jsx:1225:}
+> src\App.jsx:1226:          if (data.type === "facebook_viewers") {
+> src\App.jsx:1227:            setFacebookViewers(Number(data.viewers || 0));
+  src\App.jsx:1228:          }
+  src\App.jsx:1229:
+> src\App.jsx:1230:          if (data.type === "facebook_status") {
+> src\App.jsx:1231:            setFacebookConnected(Boolean(data.connected));
+  src\App.jsx:1232:
+  src\App.jsx:1233:            if (!data.live) {
+> src\App.jsx:1234:              setFacebookViewers(0);
+  src\App.jsx:1235:            }
+> src\App.jsx:1236:            setFacebookStatus(data.status || (data.connected ? "Facebook connected" : "Facebook not connected"));
+  src\App.jsx:1237:          }
+  src\App.jsx:1238:          if (data.type === "chat_message" && data.message) {
+  src\App.jsx:1239:            const msg = { ...data.message, username: cleanChatText(data.message.username).slice(0, 80), text: cleanChatText(data.message.text) };
+  src\App.jsx:1240:            const fingerprint = `${msg.platform}|${msg.username}`.toLowerCase() + `|${msg.text}`.toLowerCase();
+  src\App.jsx:1262:  }, []);
+  src\App.jsx:1263:
+> src\App.jsx:1264:    const connectMixcloud = () => {
+  src\App.jsx:1265:    sessionStorage.setItem("streambridge_setup_in_progress", "true");
+  src\App.jsx:1266:    sessionStorage.removeItem("streambridge_setup_complete");
+> src\App.jsx:1267:    window.location.href = "/auth/mixcloud";
+  src\App.jsx:1268:  };
+  src\App.jsx:1269:
+> src\App.jsx:1270:  const connectFacebook = () => {
+> src\App.jsx:1271:    setFacebookStatus("Opening Facebook login...");
+  src\App.jsx:1272:    sessionStorage.setItem("streambridge_setup_in_progress", "true");
+  src\App.jsx:1273:    sessionStorage.removeItem("streambridge_setup_complete");
+  src\App.jsx:1274:
+  src\App.jsx:1275:      window.location.href =
+  src\App.jsx:1276:      window.location.hostname === "localhost"
+> src\App.jsx:1277:        ? "http://localhost:3000/auth/facebook"
+> src\App.jsx:1278:        : "/auth/facebook";  
+  src\App.jsx:1279:  };
+  src\App.jsx:1280:
+  src\App.jsx:1281:  useEffect(() => {
+  src\App.jsx:1282:    let cancelled = false;
+  src\App.jsx:1283:
+> src\App.jsx:1284:    const loadFacebookStatus = async () => {
+  src\App.jsx:1285:      const query = new URLSearchParams(window.location.search);
+> src\App.jsx:1286:      const facebookResult = query.get("facebook");
+> src\App.jsx:1287:      const facebookMessage = query.get("message");
+  src\App.jsx:1288:
+> src\App.jsx:1289:      if (facebookResult === "error") {
+> src\App.jsx:1290:        setFacebookConnected(false);
+> src\App.jsx:1291:        setFacebookPages([]);
+> src\App.jsx:1292:        setFacebookStatus(
+> src\App.jsx:1293:          facebookMessage
+> src\App.jsx:1294:            ? `Facebook connection failed: ${facebookMessage}`
+> src\App.jsx:1295:            : "Facebook connection failed."
+  src\App.jsx:1296:        );
+  src\App.jsx:1297:
+  src\App.jsx:1298:        window.history.replaceState(
+  src\App.jsx:1299:          {},
+  src\App.jsx:1305:
+  src\App.jsx:1306:      try {
+> src\App.jsx:1307:        if (facebookResult === "connected") {
+> src\App.jsx:1308:          setFacebookStatus("Checking Facebook connection...");
+  src\App.jsx:1309:        }
+  src\App.jsx:1310:
+> src\App.jsx:1311:        const response = await fetch("/api/facebook/status", {
+  src\App.jsx:1312:          cache: "no-store",
+  src\App.jsx:1313:        });
+  src\App.jsx:1314:
+  src\App.jsx:1315:        const data = await response.json();
+  src\App.jsx:1317:        if (!response.ok || data.ok === false) {
+  src\App.jsx:1318:          throw new Error(
+> src\App.jsx:1319:            data.error || "Could not check the Facebook connection."
+  src\App.jsx:1320:          );
+  src\App.jsx:1321:        }
+  src\App.jsx:1322:
+  src\App.jsx:1323:        if (cancelled) return;
+  src\App.jsx:1326:        const pages = Array.isArray(data.pages) ? data.pages : [];
+  src\App.jsx:1327:
+> src\App.jsx:1328:        setFacebookConnected(connected);
+> src\App.jsx:1329:        setFacebookPages(pages);
+  src\App.jsx:1330:
+  src\App.jsx:1331:        if (connected) {
+  src\App.jsx:1332:          localStorage.setItem(
+> src\App.jsx:1333:            "streambridge_facebook_configured",
+  src\App.jsx:1334:            "true"
+  src\App.jsx:1335:          );
+  src\App.jsx:1336:
+  src\App.jsx:1337:          const accountName = data.userName
+  src\App.jsx:1341:          const pageText =
+  src\App.jsx:1342:            pages.length === 1
+> src\App.jsx:1343:              ? "1 Facebook Page found"
+> src\App.jsx:1344:              : `${pages.length} Facebook Pages found`;
+  src\App.jsx:1345:
+> src\App.jsx:1346:          setFacebookStatus(
+> src\App.jsx:1347:            `Facebook connected${accountName}. ${pageText}.`
+  src\App.jsx:1348:          );
+  src\App.jsx:1349:        } else {
+> src\App.jsx:1350:          setFacebookStatus(data.error || "Not connected");
+  src\App.jsx:1351:        }
+  src\App.jsx:1352:      } catch (error) {
+  src\App.jsx:1353:        if (cancelled) return;
+  src\App.jsx:1354:
+> src\App.jsx:1355:        setFacebookConnected(false);
+> src\App.jsx:1356:        setFacebookPages([]);
+> src\App.jsx:1357:        setFacebookStatus(
+> src\App.jsx:1358:          error.message || "Could not check the Facebook connection."
+  src\App.jsx:1359:        );
+  src\App.jsx:1360:      } finally {
+> src\App.jsx:1361:        if (facebookResult) {
+  src\App.jsx:1362:          window.history.replaceState(
+  src\App.jsx:1363:            {},
+  src\App.jsx:1364:            document.title,
+  src\App.jsx:1365:            window.location.pathname
+  src\App.jsx:1369:    };
+  src\App.jsx:1370:
+> src\App.jsx:1371:    loadFacebookStatus();
+  src\App.jsx:1372:
+  src\App.jsx:1373:    return () => {
+  src\App.jsx:1374:      cancelled = true;
+  src\App.jsx:1375:    };
+  src\App.jsx:1802:  }, [twitchConnected, twitchUser?.broadcaster_user_id]);
+  src\App.jsx:1803:  useEffect(() => {
+> src\App.jsx:1804:    if (!kickConnected) {
+> src\App.jsx:1805:      setKickViewers(0);
+  src\App.jsx:1806:      return;
+  src\App.jsx:1807:    }
+  src\App.jsx:1808:
+  src\App.jsx:1809:    let cancelled = false;
+  src\App.jsx:1810:    let timer = null;
+  src\App.jsx:1811:
+> src\App.jsx:1812:    const loadKickViewers = async () => {
+  src\App.jsx:1813:      try {
+> src\App.jsx:1814:        const response = await fetch("/api/kick/status", {
+  src\App.jsx:1815:          cache: "no-store",
+  src\App.jsx:1816:        });
+  src\App.jsx:1817:
+  src\App.jsx:1818:        const data = await response.json();
+  src\App.jsx:1822:            data.error ||
+  src\App.jsx:1823:            data.details ||
+> src\App.jsx:1824:            `Kick viewer request failed: ${response.status}`
+  src\App.jsx:1825:          );
+  src\App.jsx:1826:        }
+  src\App.jsx:1827:
+  src\App.jsx:1828:        if (!cancelled) {
+  src\App.jsx:1829:          const viewers = Number(data.viewers || 0);
+  src\App.jsx:1830:
+> src\App.jsx:1831:          setKickViewers(
+  src\App.jsx:1832:            Number.isFinite(viewers) && viewers >= 0
+  src\App.jsx:1833:              ? viewers
+  src\App.jsx:1834:              : 0
+  src\App.jsx:1835:          );
+  src\App.jsx:1836:        }
+  src\App.jsx:1837:      } catch (error) {
+> src\App.jsx:1838:        console.warn("Kick viewer count error:", error);
+  src\App.jsx:1839:
+  src\App.jsx:1840:        if (!cancelled) {
+> src\App.jsx:1841:          setKickViewers(0);
+  src\App.jsx:1842:        }
+  src\App.jsx:1843:      }
+  src\App.jsx:1844:
+  src\App.jsx:1845:      if (!cancelled) {
+> src\App.jsx:1846:        timer = window.setTimeout(loadKickViewers, 30000);
+  src\App.jsx:1847:      }
+  src\App.jsx:1848:    };
+  src\App.jsx:1849:
+> src\App.jsx:1850:    loadKickViewers();
+  src\App.jsx:1851:
+  src\App.jsx:1852:    return () => {
+  src\App.jsx:1853:      cancelled = true;
+  src\App.jsx:1854:
+  src\App.jsx:1857:      }
+  src\App.jsx:1858:    };
+> src\App.jsx:1859:  }, [kickConnected]);
+  src\App.jsx:1860:
+  src\App.jsx:1861:const sendTwitchMessage = async (textOverride) => { const text = (textOverride ?? chatInput).trim(); const token = sessionStorage.getItem("twitch_access_token"); if (!text || !token || !twitchUser?.broadcaster_user_id) throw new Error("Twitch is not ready to send."); const response = await fetch("https://api.twitch.tv/helix/chat/messages", { method: "POST", headers: { 
+Authorization: `Bearer ${token}`, "Client-Id": TWITCH_CLIENT_ID, "Content-Type": "application/json" }, body: JSON.stringify({ broadcaster_id: twitchUser.broadcaster_user_id, sender_id: twitchUser.user_id, message: text }) }); const result = await response.json(); if (!response.ok || !result.data?.[0]?.is_sent) throw new Error(result.data?.[0]?.drop_reason?.message || "Twitch message was not 
+sent"); };
+  src\App.jsx:1862:  const sendYouTubeMessage = async (textOverride) => { const text = (textOverride ?? chatInput).trim(); const token = sessionStorage.getItem("youtube_access_token"); if (!text || !token || !youtubeLiveChatId) throw new Error("YouTube is not ready to send."); const response = await fetch(`${YOUTUBE_API}/liveChat/messages?part=snippet`, { method: "POST", headers: { Authorization: 
+`Bearer ${token}`, "Content-Type": "application/json" }, body: JSON.stringify({ snippet: { liveChatId: youtubeLiveChatId, type: "textMessageEvent", textMessageDetails: { messageText: text } } }) }); if (!response.ok) { const details = await response.text(); throw new Error(details || "YouTube message was not sent"); } };
+> src\App.jsx:1863:  const sendFacebookMessage = async (textOverride) => {
+  src\App.jsx:1864:    const text = cleanChatText(textOverride ?? chatInput).trim();
+> src\App.jsx:1865:    if (!text) throw new Error("Enter a Facebook message first.");
+> src\App.jsx:1866:    if (!facebookConnected) throw new Error("Facebook is not connected.");
+  src\App.jsx:1867:
+> src\App.jsx:1868:    setFacebookStatus("Sending Facebook Live comment...");
+> src\App.jsx:1869:    const response = await fetch("/api/facebook/send-message", {
+  src\App.jsx:1870:      method: "POST",
+  src\App.jsx:1871:      headers: { "Content-Type": "application/json" },
+  src\App.jsx:1872:      body: JSON.stringify({ message: text }),
+  src\App.jsx:1873:    });
+  src\App.jsx:1878:
+  src\App.jsx:1879:    if (!response.ok || data.ok === false || !data.sent) {
+> src\App.jsx:1880:      const detail = data.error || raw || `Facebook returned HTTP ${response.status}.`;
+  src\App.jsx:1881:      throw new Error(detail);
+  src\App.jsx:1882:    }
+  src\App.jsx:1883:
+> src\App.jsx:1884:    setFacebookStatus(data.status || "Facebook message sent.");
+  src\App.jsx:1885:    return data;
+  src\App.jsx:1886:  };
+  src\App.jsx:1887:  const sendTikTokMessage = async (textOverride) => { const text = (textOverride ?? chatInput).trim(); const socket = tiktokSocketRef.current; if (!text) throw new Error("Enter a TikTok message first."); if (!tiktokConnected || !socket || socket.readyState !== WebSocket.OPEN) throw new Error("TikTok is not ready to send."); socket.send(JSON.stringify({ type: 
+"send_tiktok_message", text })); };
+> src\App.jsx:1888:  const sendKickMessage = async (textOverride) => {
+  src\App.jsx:1889:    const text = cleanChatText(textOverride ?? chatInput).trim();
+  src\App.jsx:1890:
+  src\App.jsx:1891:    if (!text) {
+> src\App.jsx:1892:      throw new Error("Enter a Kick message first.");
+  src\App.jsx:1893:    }
+  src\App.jsx:1894:
+> src\App.jsx:1895:    if (!kickConnected) {
+> src\App.jsx:1896:      throw new Error("Kick is not connected.");
+  src\App.jsx:1897:    }
+  src\App.jsx:1898:
+> src\App.jsx:1899:    const response = await fetch("/api/kick/send-message", {
+  src\App.jsx:1900:      method: "POST",
+  src\App.jsx:1901:      headers: {
+  src\App.jsx:1902:        "Content-Type": "application/json"
+  src\App.jsx:1903:      },
+  src\App.jsx:1910:
+  src\App.jsx:1911:    if (!response.ok || !data.ok || !data.sent) {
+> src\App.jsx:1912:      throw new Error(data.error || "The Kick message could not be sent.");
+  src\App.jsx:1913:    }
+  src\App.jsx:1914:
+> src\App.jsx:1915:    setKickStatus("Message sent to Kick.");
+  src\App.jsx:1916:  };
+  src\App.jsx:1917:
+  src\App.jsx:1918:  const sendSelectedMessage = async () => {
+  src\App.jsx:1919:    const text = cleanChatText(expandEmojiWords(chatInput)).trim();
+  src\App.jsx:1924:      if (sendTarget === "youtube") await sendYouTubeMessage(text);
+  src\App.jsx:1925:      if (sendTarget === "tiktok") await sendTikTokMessage(text);
+> src\App.jsx:1926:      if (sendTarget === "facebook") await sendFacebookMessage(text);
+> src\App.jsx:1927:      if (sendTarget === "kick") await sendKickMessage(text);
+  src\App.jsx:1928:      if (sendTarget === "all") {
+  src\App.jsx:1929:        const sends = [];
+  src\App.jsx:1930:        if (twitchConnected && activeChannel) sends.push(sendTwitchMessage(text));
+  src\App.jsx:1931:        if (youtubeConnected && youtubeLiveChatId) sends.push(sendYouTubeMessage(text));
+> src\App.jsx:1932:        if (facebookConnected) sends.push(sendFacebookMessage(text));
+> src\App.jsx:1933:        if (kickConnected) sends.push(sendKickMessage(text));
+  src\App.jsx:1934:        if (!sends.length) throw new Error("No chat platforms are ready to send.");
+  src\App.jsx:1935:        await Promise.all(sends);
+  src\App.jsx:1936:      }
+  src\App.jsx:1937:      setChatInput("");
+  src\App.jsx:1938:    } catch (error) {
+> src\App.jsx:1939:      if (sendTarget === "kick") setKickStatus(`Send failed: ${error.message}`);
+> src\App.jsx:1940:      else if (sendTarget === "facebook") setFacebookStatus(`Send failed: ${error.message}`);
+  src\App.jsx:1941:      else if (sendTarget === "youtube") setYoutubeStatus(`Send failed: ${error.message}`);
+  src\App.jsx:1942:      else if (sendTarget === "tiktok") setTiktokStatus(`Send failed: ${error.message}`);
+> src\App.jsx:1943:      else if (sendTarget === "all") setFacebookStatus(`Send failed: ${error.message}`);
+  src\App.jsx:1944:      else setTwitchStatus(`Send failed: ${error.message}`);
+  src\App.jsx:1945:    }
+  src\App.jsx:1946:  };
+  src\App.jsx:1947:
+  src\App.jsx:1951:    (sendTarget === "youtube" && youtubeConnected && youtubeLiveChatId) ||
+  src\App.jsx:1952:    (sendTarget === "tiktok" && tiktokConnected) ||
+> src\App.jsx:1953:    (sendTarget === "facebook" && facebookConnected) ||
+> src\App.jsx:1954:    (sendTarget === "kick" && kickConnected) ||
+> src\App.jsx:1955:    (sendTarget === "all" && ((twitchConnected && activeChannel) || (youtubeConnected && youtubeLiveChatId) || facebookConnected || kickConnected))
+  src\App.jsx:1956:  );
+  src\App.jsx:1957:  if (safetyPage) {
+  src\App.jsx:1958:    const safetyContent = {
+  src\App.jsx:1959:      privacy: {
+  src\App.jsx:2111:            <article style={platformCard}>
+  src\App.jsx:2112:  <div>
+> src\App.jsx:2113:    <strong style={{ fontSize: "1.08rem" }}>Facebook Live / Meta</strong>
+> src\App.jsx:2114:    <div style={{ color: "#94a3b8", fontSize: ".86rem", marginTop: 5 }}>Connect Facebook Live</div>
+> src\App.jsx:2115:    <div style={{ color: "#94a3b8", fontSize: ".78rem", marginTop: 7 }}>{facebookStatus}</div>
+  src\App.jsx:2116:  </div>
+> src\App.jsx:2117:  {facebookConnected ? <div style={badge(true)}>CONNECTED</div> : <button type="button" onClick={connectFacebook} style={connectionButton}>CONNECT</button>}
+  src\App.jsx:2118:</article>
+  src\App.jsx:2119:
+  src\App.jsx:2120:<article style={platformCard}>
+  src\App.jsx:2121:  <div>
+> src\App.jsx:2122:    <strong style={{ fontSize: "1.08rem" }}>Kick</strong>
+  src\App.jsx:2123:    <div style={{ color: "#94a3b8", fontSize: ".86rem", marginTop: 5 }}>
+> src\App.jsx:2124:      Send and receive Kick chat
+  src\App.jsx:2125:    </div>
+  src\App.jsx:2126:    <div style={{ color: "#94a3b8", fontSize: ".78rem", marginTop: 7 }}>
+> src\App.jsx:2127:      {kickStatus}
+  src\App.jsx:2128:    </div>
+  src\App.jsx:2129:  </div>
+> src\App.jsx:2130:  {kickConnected
+  src\App.jsx:2131:    ? <div style={badge(true)}>CONNECTED</div>
+> src\App.jsx:2132:    : <button type="button" onClick={connectKick} style={connectionButton}>CONNECT</button>}
+  src\App.jsx:2133:</article>
+  src\App.jsx:2134:
+  src\App.jsx:2135:<article style={platformCard}>
+  src\App.jsx:2136:  <div>
+> src\App.jsx:2137:    <strong style={{ fontSize: "1.08rem" }}>Mixcloud</strong>
+  src\App.jsx:2138:
+  src\App.jsx:2139:    <div style={{ color: "#94a3b8", fontSize: ".86rem", marginTop: 5 }}>
+> src\App.jsx:2140:      Connect your Mixcloud account
+  src\App.jsx:2141:    </div>
+  src\App.jsx:2142:
+  src\App.jsx:2143:    <div style={{ color: "#94a3b8", fontSize: ".78rem", marginTop: 7 }}>
+> src\App.jsx:2144:      {mixcloudStatus}
+  src\App.jsx:2145:    </div>
+  src\App.jsx:2146:  </div>
+  src\App.jsx:2147:
+> src\App.jsx:2148:  {mixcloudConnected
+  src\App.jsx:2149:    ? <div style={badge(true)}>CONNECTED</div>
+  src\App.jsx:2150:    : (
+  src\App.jsx:2151:      <button
+  src\App.jsx:2152:        type="button"
+> src\App.jsx:2153:        onClick={connectMixcloud}
+  src\App.jsx:2154:        style={connectionButton}
+  src\App.jsx:2155:      >
+  src\App.jsx:2156:        CONNECT
+  src\App.jsx:2157:      </button>
+  src\App.jsx:2170:  }
+  src\App.jsx:2171:
+> src\App.jsx:2172:  if (showLiveChat) return <LiveChatScreen t={t} messages={messages} onBack={() => setShowLiveChat(false)} messageText={chatInput} setMessageText={setChatInput} onSend={sendSelectedMessage} canSend={canSend} twitchStatus={twitchStatus} youtubeStatus={youtubeStatus} tiktokStatus={tiktokStatus} facebookStatus={facebookStatus} kickStatus={kickStatus} 
+mixcloudStatus={mixcloudStatus} twitchConnected={twitchConnected} youtubeConnected={youtubeConnected} facebookConnected={facebookConnected} kickConnected={kickConnected} mixcloudConnected={mixcloudConnected} twitchViewers={twitchViewers} youtubeViewers={youtubeViewers} facebookViewers={facebookViewers} kickViewers={kickViewers} mixcloudViewers={mixcloudViewers} tiktokViewers={tiktokViewers} 
+tiktokLikes={tiktokLikes} sendTarget={sendTarget} setSendTarget={setSendTarget} tiktokConnected={tiktokConnected} accentColor={accentColor} theme={theme} largeText={largeText} highContrast={highContrast} announceMessages={announceMessages} chatBackground={chatBackground} onChatBackgroundChange={onChatBackgroundChange} onClearChatBackground={clearChatBackground} 
+twitchMessageColor={twitchMessageColor} youtubeMessageColor={youtubeMessageColor} tiktokMessageColor={tiktokMessageColor} messageBackgroundColor={messageBackgroundColor} messageTextColor={messageTextColor} giftAlert={giftAlert} />;
+  src\App.jsx:2173:
+  src\App.jsx:2174:  const startProCheckout = async () => {
+  src\App.jsx:2175:  try {
+  src\App.jsx:2176:    const response = await fetch("/api/stripe/create-checkout-session", {
+  src\App.jsx:2213:      Boolean(youtubeToken);
+  src\App.jsx:2214:
+> src\App.jsx:2215:    const facebookConfigured =
+> src\App.jsx:2216:      localStorage.getItem("streambridge_facebook_configured") === "true" ||
+> src\App.jsx:2217:      facebookConnected;
+  src\App.jsx:2218:
+> src\App.jsx:2219:    const kickConfigured =
+> src\App.jsx:2220:      localStorage.getItem("streambridge_kick_configured") === "true" ||
+> src\App.jsx:2221:      kickConnected;
+  src\App.jsx:2222:
+> src\App.jsx:2223:    const mixcloudConfigured =
+> src\App.jsx:2224:      localStorage.getItem("streambridge_mixcloud_configured") === "true" ||
+> src\App.jsx:2225:      mixcloudConnected;
+  src\App.jsx:2226:
+  src\App.jsx:2227:    const tiktokConfigured =
+  src\App.jsx:2228:      Boolean(savedTikTokUsername) ||
+  src\App.jsx:2229:      tiktokConnected;
+  src\App.jsx:2233:      !youtubeConfigured &&
+  src\App.jsx:2234:      !tiktokConfigured &&
+> src\App.jsx:2235:      !facebookConfigured &&
+> src\App.jsx:2236:      !kickConfigured &&
+> src\App.jsx:2237:      !mixcloudConfigured;
+  src\App.jsx:2238:
+  src\App.jsx:2239:    if (nothingConfigured) {
+  src\App.jsx:2240:      openConnections();
+  src\App.jsx:2241:      return;
+  src\App.jsx:2318:    const connectionChecks = [];
+  src\App.jsx:2319:
+> src\App.jsx:2320:    if (facebookConfigured) {
+> src\App.jsx:2321:      setFacebookStatus("Checking Facebook connection...");
+  src\App.jsx:2322:
+  src\App.jsx:2323:      connectionChecks.push(
+> src\App.jsx:2324:        fetch("/api/facebook/status", {
+  src\App.jsx:2325:          cache: "no-store"
+  src\App.jsx:2326:        })
+  src\App.jsx:2327:          .then(async (response) => {
+  src\App.jsx:2328:            const data = await response.json();
+  src\App.jsx:2330:            if (!response.ok || data.ok === false) {
+  src\App.jsx:2331:              throw new Error(
+> src\App.jsx:2332:                data.error || "Facebook needs reconnecting."
+  src\App.jsx:2333:              );
+  src\App.jsx:2334:            }
+  src\App.jsx:2335:
+  src\App.jsx:2336:            const connected = Boolean(data.connected);
+  src\App.jsx:2339:              : [];
+  src\App.jsx:2340:
+> src\App.jsx:2341:            setFacebookConnected(connected);
+> src\App.jsx:2342:            setFacebookPages(pages);
+  src\App.jsx:2343:
+> src\App.jsx:2344:            setFacebookStatus(
+  src\App.jsx:2345:              connected
+  src\App.jsx:2346:                ? `Connected${data.userName ? ` as ${data.userName}` : ""}`
+> src\App.jsx:2347:                : data.error || "Reconnect required for Facebook."
+  src\App.jsx:2348:            );
+  src\App.jsx:2349:          })
+  src\App.jsx:2350:          .catch((error) => {
+> src\App.jsx:2351:            setFacebookConnected(false);
+> src\App.jsx:2352:            setFacebookStatus(
+> src\App.jsx:2353:              error.message || "Reconnect required for Facebook."
+  src\App.jsx:2354:            );
+  src\App.jsx:2355:          })
+  src\App.jsx:2356:      );
+  src\App.jsx:2357:    }
+  src\App.jsx:2358:
+> src\App.jsx:2359:    if (kickConfigured) {
+> src\App.jsx:2360:      setKickStatus("Checking Kick connection...");
+> src\App.jsx:2361:      connectionChecks.push(refreshKickStatus());
+  src\App.jsx:2362:    }
+  src\App.jsx:2363:
+> src\App.jsx:2364:    if (mixcloudConfigured) {
+> src\App.jsx:2365:      setMixcloudStatus("Checking Mixcloud connection...");
+> src\App.jsx:2366:      connectionChecks.push(refreshMixcloudStatus());
+  src\App.jsx:2367:    }
+  src\App.jsx:2368:
+  src\App.jsx:2369:    await Promise.allSettled(connectionChecks);
+  src\App.jsx:2370:
+
+
+
+
+=== SERVER.JS PLATFORM REFERENCES ===
+
+  server.js:112:      youtube: null,
+  server.js:113:      tiktok: null,
+> server.js:114:      facebook: null,
+> server.js:115:      kick: null,
+> server.js:116:      mixcloud: null
+  server.js:117:    }
+  server.js:118:  };
+  server.js:119:
+  server.js:120:  activeUserSessions.set(sessionId, session);
+  server.js:121:  return session;
+  server.js:166:}
+  server.js:167:
+> server.js:168:function createEmptyKickConnection() {
+  server.js:169:  return {
+  server.js:170:    connected: false,
+  server.js:171:    accessToken: "",
+  server.js:172:    refreshToken: "",
+  server.js:173:    expiresAt: 0,
+  server.js:180:}
+  server.js:181:
+> server.js:182:function createEmptyMixcloudConnection() {
+  server.js:183:  return {
+  server.js:184:    connected: false,
+  server.js:185:    accessToken: "",
+  server.js:186:    userKey: "",
+  server.js:187:    userName: "",
+  server.js:192:}
+  server.js:193:
+> server.js:194:function createEmptyFacebookConnection() {
+  server.js:195:  return {
+  server.js:196:    connected: false,
+  server.js:197:    userAccessToken: "",
+  server.js:198:    userId: "",
+  server.js:199:    userName: "",
+  server.js:217:  }
+  server.js:218:
+> server.js:219:  if (!session.platformConnections.facebook) {
+> server.js:220:    session.platformConnections.facebook =
+> server.js:221:      createEmptyFacebookConnection();
+  server.js:222:  }
+  server.js:223:
+> server.js:224:  if (!session.platformConnections.kick) {
+> server.js:225:    session.platformConnections.kick =
+> server.js:226:      createEmptyKickConnection();
+  server.js:227:  }
+  server.js:228:
+> server.js:229:  if (!session.platformConnections.mixcloud) {
+> server.js:230:    session.platformConnections.mixcloud =
+> server.js:231:      createEmptyMixcloudConnection();
+  server.js:232:  }
+  server.js:233:
+  server.js:234:  if (
+  server.js:235:    !Object.prototype.hasOwnProperty.call(
+  server.js:236:      session.platformConnections,
+  server.js:278:  );
+  server.js:279:}
+> server.js:280:function facebookRuntimeForSession(session) {
+> server.js:281:  if (!session.facebookRuntime) {
+> server.js:282:    session.facebookRuntime = {
+  server.js:283:      seenCommentIds: new Set(),
+  server.js:284:      pollTimer: null,
+  server.js:285:      pollBusy: false,
+  server.js:286:      currentLiveId: "",
+  server.js:287:      initialCommentsLoaded: false,
+  server.js:291:  }
+  server.js:292:
+> server.js:293:  return session.facebookRuntime;
+  server.js:294:}
+  server.js:295:
+> server.js:296:function facebookRuntimeFor(request) {
+  server.js:297:  if (!request.davabridgeSession) {
+  server.js:298:    throw new Error(
+  server.js:299:      "A valid DavaBridge session is required."
+  server.js:300:    );
+  server.js:301:  }
+  server.js:302:
+> server.js:303:  return facebookRuntimeForSession(
+  server.js:304:    request.davabridgeSession
+  server.js:305:  );
+  server.js:306:}
+  server.js:307:function platformConnectionFor(request, platform) {
+  server.js:308:  const session = request.davabridgeSession;
+  server.js:344:
+  server.js:345:  ensurePlatformConnections(session);
+> server.js:346:  facebookRuntimeForSession(session);
+  server.js:347:  tiktokRuntimeForSession(session);
+  server.js:348:
+  server.js:349:  request.davabridgeSession = session;
+  server.js:350:  request.davabridgeUserId = session.userId;
+  server.js:351:  next();
+  server.js:383:
+  server.js:384:// TikTok account state is stored per DavaBridge session.
+> server.js:385:const MIXCLOUD_CLIENT_ID = String(process.env.MIXCLOUD_CLIENT_ID || "").trim();
+> server.js:386:const MIXCLOUD_CLIENT_SECRET = String(process.env.MIXCLOUD_CLIENT_SECRET || "").trim();
+> server.js:387:const MIXCLOUD_REDIRECT_URI = process.env.MIXCLOUD_REDIRECT_URI ||
+> server.js:388:  "https://streaming-chat-app-production-dc88.up.railway.app/auth/mixcloud/callback";
+> server.js:389:const KICK_CLIENT_ID = String(process.env.KICK_CLIENT_ID || "").trim();
+> server.js:390:const KICK_CLIENT_SECRET = String(process.env.KICK_CLIENT_SECRET || "").trim();
+> server.js:391:const KICK_REDIRECT_URI = process.env.KICK_REDIRECT_URI ||
+> server.js:392:  "https://streaming-chat-app-production-dc88.up.railway.app/auth/kick/callback";
+> server.js:393:const KICK_SCOPES = ["user:read", "chat:write", "events:subscribe"];
+> server.js:394:const FACEBOOK_APP_ID = String(process.env.FACEBOOK_APP_ID || "").trim();
+> server.js:395:const FACEBOOK_APP_SECRET = String(process.env.FACEBOOK_APP_SECRET || "").trim();
+> server.js:396:const FACEBOOK_REDIRECT_URI = process.env.FACEBOOK_REDIRECT_URI ||
+> server.js:397:  "https://streaming-chat-app-production-dc88.up.railway.app/auth/facebook/callback";
+> server.js:398:const FACEBOOK_GRAPH_VERSION = process.env.FACEBOOK_GRAPH_VERSION || "v25.0";
+> server.js:399:const FACEBOOK_POLL_INTERVAL_MS = Math.max(15000, Number(process.env.FACEBOOK_POLL_INTERVAL_MS || 15000));
+> server.js:400:const FACEBOOK_RATE_LIMIT_COOLDOWN_MS = Math.max(15 * 60 * 1000, Number(process.env.FACEBOOK_RATE_LIMIT_COOLDOWN_MS || 60 * 60 * 1000));
+  server.js:401:
+  server.js:402:
+> server.js:403:const kickLoginStates = new Map();
+> server.js:404:// Kick state is stored per DavaBridge session.
+  server.js:405:
+> server.js:406:const mixcloudLoginStates = new Map();
+> server.js:407:// Mixcloud state is stored per DavaBridge session.
+  server.js:408:
+> server.js:409:const facebookLoginStates = new Map();
+> server.js:410:// Facebook connection and polling state are stored per DavaBridge session.
+  server.js:411:
+  server.js:412:if (EULER_API_KEY) {
+  server.js:413:  SignConfig.apiKey = EULER_API_KEY;
+  server.js:414:  console.log("Euler Stream API key loaded.");
+  server.js:415:} else {
+  server.js:418:
+  server.js:419:
+> server.js:420:if (MIXCLOUD_CLIENT_ID && MIXCLOUD_CLIENT_SECRET) {
+> server.js:421:  console.log("Mixcloud Client ID and Client Secret loaded.");
+  server.js:422:} else {
+> server.js:423:  console.warn("Mixcloud credentials were not found. Add MIXCLOUD_CLIENT_ID and MIXCLOUD_CLIENT_SECRET.");
+  server.js:424:}
+  server.js:425:
+> server.js:426:if (KICK_CLIENT_ID && KICK_CLIENT_SECRET) {
+> server.js:427:  console.log("Kick Client ID and Client Secret loaded.");
+  server.js:428:} else {
+> server.js:429:  console.warn("Kick credentials were not found. Add KICK_CLIENT_ID and KICK_CLIENT_SECRET.");
+  server.js:430:}
+  server.js:431:
+> server.js:432:if (FACEBOOK_APP_ID && FACEBOOK_APP_SECRET) {
+> server.js:433:  console.log("Facebook App ID and App Secret loaded.");
+  server.js:434:} else {
+> server.js:435:  console.warn("Facebook credentials were not found. Add FACEBOOK_APP_ID and FACEBOOK_APP_SECRET.");
+  server.js:436:}
+  server.js:437:
+  server.js:438:app.disable("x-powered-by");
+  server.js:439:app.use(express.json({ limit: "100kb" }));
+  server.js:440:app.use(requireDavaBridgeSession);
+  server.js:481:}
+  server.js:482:
+> server.js:483:function publicFacebookConnection(facebookConnection) {
+  server.js:484:  return {
+> server.js:485:    connected: facebookConnection.connected,
+> server.js:486:    userId: facebookConnection.userId,
+> server.js:487:    userName: facebookConnection.userName,
+> server.js:488:    connectedAt: facebookConnection.connectedAt,
+> server.js:489:    error: facebookConnection.error,
+> server.js:490:    pages: facebookConnection.pages.map((page) => ({
+  server.js:491:      id: page.id,
+  server.js:492:      name: page.name,
+  server.js:493:      category: page.category || "",
+  server.js:494:      tasks: Array.isArray(page.tasks) ? page.tasks : [],
+  server.js:495:    })),
+  server.js:497:}
+  server.js:498:
+> server.js:499:function removeExpiredFacebookStates() {
+  server.js:500:  const now = Date.now();
+> server.js:501:  for (const [state, login] of facebookLoginStates.entries()) {
+  server.js:502:    if (
+  server.js:503:      !login ||
+  server.js:504:      now - Number(login.createdAt || 0) > 10 * 60 * 1000
+  server.js:505:    ) {
+> server.js:506:      facebookLoginStates.delete(state);
+  server.js:507:    }
+  server.js:508:  }
+  server.js:509:}
+  server.js:510:
+> server.js:511:class FacebookApiError extends Error {
+  server.js:512:  constructor(message, details = {}) {
+  server.js:513:    super(message);
+> server.js:514:    this.name = "FacebookApiError";
+  server.js:515:    this.code = Number(details.code || 0);
+  server.js:516:    this.subcode = Number(details.error_subcode || 0);
+  server.js:517:    this.httpStatus = Number(details.httpStatus || 0);
+  server.js:518:    this.isRateLimit = this.code === 4 || this.code === 17 || this.code === 32 || this.code === 613 || this.code === 80001;
+  server.js:519:  }
+  server.js:520:}
+  server.js:521:
+> server.js:522:function facebookCooldownRemainingMs(runtime) {
+  server.js:523:  if (!runtime) {
+  server.js:524:    throw new Error(
+> server.js:525:      "Facebook session runtime is required."
+  server.js:526:    );
+  server.js:527:  }
+  server.js:528:
+  server.js:529:  return Math.max(
+  server.js:530:    0,
+  server.js:533:}
+  server.js:534:
+> server.js:535:function facebookCooldownMessage(runtime) {
+  server.js:536:  const minutes = Math.max(
+  server.js:537:    1,
+  server.js:538:    Math.ceil(
+> server.js:539:      facebookCooldownRemainingMs(runtime) / 60000
+  server.js:540:    )
+  server.js:541:  );
+  server.js:542:
+> server.js:543:  return `Facebook has temporarily rate-limited DavaBridge. Automatic Facebook requests are paused for about ${minutes} more minute${minutes === 1 ? "" : "s"}.`;
+  server.js:544:}
+  server.js:545:
+> server.js:546:function activateFacebookRateLimitCooldown(
+  server.js:547:  runtime,
+  server.js:548:  error
+  server.js:549:) {
+  server.js:550:  if (!runtime) {
+  server.js:551:    throw new Error(
+> server.js:552:      "Facebook session runtime is required."
+  server.js:553:    );
+  server.js:554:  }
+  server.js:555:
+  server.js:556:  runtime.rateLimitedUntil = Math.max(
+  server.js:557:    Number(runtime.rateLimitedUntil || 0),
+> server.js:558:    Date.now() + FACEBOOK_RATE_LIMIT_COOLDOWN_MS
+  server.js:559:  );
+  server.js:560:
+  server.js:561:  const now = Date.now();
+  server.js:562:
+  server.js:563:  if (
+  server.js:569:
+  server.js:570:    console.warn(
+> server.js:571:      `Facebook rate limit detected. Pausing Facebook Graph API requests until ${new Date(runtime.rateLimitedUntil).toISOString()}.`,
+  server.js:572:      error.message
+  server.js:573:    );
+  server.js:574:  }
+  server.js:575:}
+  server.js:576:
+> server.js:577:async function readFacebookJson(
+  server.js:578:  url,
+  server.js:579:  options = {},
+  server.js:580:  runtime
+  server.js:581:) {
+  server.js:582:  if (!runtime) {
+  server.js:583:    throw new Error(
+> server.js:584:      "Facebook session runtime is required."
+  server.js:585:    );
+  server.js:586:  }
+  server.js:587:
+> server.js:588:  if (facebookCooldownRemainingMs(runtime) > 0) {
+> server.js:589:    const cooldownError = new FacebookApiError(
+> server.js:590:      facebookCooldownMessage(runtime),
+  server.js:591:      {
+  server.js:592:        code: 4,
+  server.js:593:        httpStatus: 429
+  server.js:594:      }
+  server.js:595:    );
+  server.js:605:    const details = data?.error || {};
+  server.js:606:
+> server.js:607:    const error = new FacebookApiError(
+  server.js:608:      details.message ||
+  server.js:609:        data?.error_description ||
+> server.js:610:        `Facebook returned HTTP ${response.status}.`,
+  server.js:611:      {
+  server.js:612:        ...details,
+  server.js:613:        httpStatus: response.status
+  server.js:614:      }
+  server.js:615:    );
+  server.js:616:
+  server.js:617:    if (error.isRateLimit || response.status === 429) {
+> server.js:618:      activateFacebookRateLimitCooldown(
+  server.js:619:        runtime,
+  server.js:620:        error
+  server.js:621:      );
+  server.js:622:    }
+  server.js:623:
+  server.js:686:    service: "DavaBridge",
+  server.js:687:    eulerApiKeyLoaded: Boolean(EULER_API_KEY),
+> server.js:688:    mixcloudCredentialsLoaded: Boolean(MIXCLOUD_CLIENT_ID && MIXCLOUD_CLIENT_SECRET),
+> server.js:689:    mixcloudConnected: platformConnectionFor(request, "mixcloud").connected,
+> server.js:690:    kickCredentialsLoaded: Boolean(KICK_CLIENT_ID && KICK_CLIENT_SECRET),
+> server.js:691:    kickConnected: platformConnectionFor(request, "kick").connected,
+> server.js:692:    facebookCredentialsLoaded: Boolean(FACEBOOK_APP_ID && FACEBOOK_APP_SECRET),
+> server.js:693:    facebookConnected: platformConnectionFor(request, "facebook").connected,
+> server.js:694:    facebookPolling: Boolean(facebookRuntimeFor(request).pollTimer),
+  server.js:695:  });
+  server.js:696:});
+  server.js:697:
+> server.js:698:app.get("/auth/facebook", (request, response) => {
+> server.js:699:  if (!FACEBOOK_APP_ID || !FACEBOOK_APP_SECRET) {
+> server.js:700:    return response.status(503).json({ ok: false, error: "Facebook is not configured. Add FACEBOOK_APP_ID and FACEBOOK_APP_SECRET." });
+  server.js:701:  }
+  server.js:702:
+> server.js:703:  removeExpiredFacebookStates();
+  server.js:704:  removeExpiredTikTokStates();
+  server.js:705:  const state = crypto.randomBytes(32).toString("hex");
+> server.js:706:  facebookLoginStates.set(state, {
+  server.js:707:    createdAt: Date.now(),
+  server.js:708:    sessionId: request.davabridgeSession.id
+  server.js:709:  });
+  server.js:710:
+> server.js:711:  const loginUrl = new URL(`https://www.facebook.com/${FACEBOOK_GRAPH_VERSION}/dialog/oauth`);
+> server.js:712:  loginUrl.searchParams.set("client_id", FACEBOOK_APP_ID);
+> server.js:713:  loginUrl.searchParams.set("redirect_uri", FACEBOOK_REDIRECT_URI);
+  server.js:714:  loginUrl.searchParams.set("state", state);
+  server.js:715:  loginUrl.searchParams.set("response_type", "code");
+  server.js:716:  loginUrl.searchParams.set("scope", [
+  server.js:717:    "public_profile",
+  server.js:718:    "pages_show_list",
+  server.js:728:});
+  server.js:729:
+> server.js:730:app.get("/auth/facebook/callback", async (request, response) => {
+> server.js:731:  const facebookConnection =
+> server.js:732:    platformConnectionFor(request, "facebook");
+  server.js:733:
+  server.js:734:  const runtime =
+> server.js:735:    facebookRuntimeFor(request);
+  server.js:736:
+  server.js:737:  const code = String(request.query.code || "");
+  server.js:738:  const state = String(request.query.state || "");
+  server.js:739:  const oauthError = String(request.query.error || "");
+  server.js:740:  const oauthErrorDescription = String(request.query.error_description || "");
+  server.js:741:
+> server.js:742:  removeExpiredFacebookStates();
+  server.js:743:
+> server.js:744:  const login = facebookLoginStates.get(state);
+  server.js:745:
+  server.js:746:  if (oauthError) {
+> server.js:747:    facebookConnection.error = oauthErrorDescription || "Facebook login was cancelled.";
+> server.js:748:    return response.redirect(`/?facebook=error&message=${encodeURIComponent(facebookConnection.error)}`);
+  server.js:749:  }
+  server.js:750:
+  server.js:751:  if (
+  server.js:752:    !state ||
+  server.js:753:    !login ||
+  server.js:754:    login.sessionId !== request.davabridgeSession.id
+  server.js:755:  ) {
+> server.js:756:    facebookConnection.error =
+> server.js:757:      "Facebook login could not be verified for this DavaBridge session.";
+  server.js:758:
+  server.js:759:    return response.redirect(
+> server.js:760:      `/?facebook=error&message=${encodeURIComponent(
+> server.js:761:        facebookConnection.error
+  server.js:762:      )}`
+  server.js:763:    );
+  server.js:764:  }
+  server.js:765:
+> server.js:766:  facebookLoginStates.delete(state);
+  server.js:767:
+  server.js:768:  if (!code) {
+> server.js:769:    facebookConnection.error = "Facebook did not return an authorization code.";
+> server.js:770:    return response.redirect(`/?facebook=error&message=${encodeURIComponent(facebookConnection.error)}`);
+  server.js:771:  }
+  server.js:772:
+  server.js:773:  try {
+> server.js:774:    const tokenUrl = new URL(`https://graph.facebook.com/${FACEBOOK_GRAPH_VERSION}/oauth/access_token`);
+> server.js:775:    tokenUrl.searchParams.set("client_id", FACEBOOK_APP_ID);
+> server.js:776:    tokenUrl.searchParams.set("client_secret", FACEBOOK_APP_SECRET);
+> server.js:777:    tokenUrl.searchParams.set("redirect_uri", FACEBOOK_REDIRECT_URI);
+  server.js:778:    tokenUrl.searchParams.set("code", code);
+> server.js:779:    const tokenData = await readFacebookJson(tokenUrl.toString(), {}, runtime);
+  server.js:780:    const userAccessToken = String(tokenData.access_token || "");
+> server.js:781:    if (!userAccessToken) throw new Error("Facebook did not return an access token.");
+  server.js:782:
+> server.js:783:    const profileUrl = new URL(`https://graph.facebook.com/${FACEBOOK_GRAPH_VERSION}/me`);
+  server.js:784:    profileUrl.searchParams.set("fields", "id,name");
+  server.js:785:    profileUrl.searchParams.set("access_token", userAccessToken);
+> server.js:786:    const profileData = await readFacebookJson(profileUrl.toString(), {}, runtime);
+  server.js:787:
+> server.js:788:    const pagesUrl = new URL(`https://graph.facebook.com/${FACEBOOK_GRAPH_VERSION}/me/accounts`);
+  server.js:789:    pagesUrl.searchParams.set("fields", "id,name,category,tasks,access_token");
+  server.js:790:    pagesUrl.searchParams.set("access_token", userAccessToken);
+> server.js:791:    const pagesData = await readFacebookJson(pagesUrl.toString(), {}, runtime);
+  server.js:792:
+> server.js:793:    Object.assign(facebookConnection, {
+  server.js:794:      connected: true,
+  server.js:795:      userAccessToken,
+  server.js:796:      userId: String(profileData.id || ""),
+  server.js:797:      userName: repairMojibake(profileData.name),
+  server.js:798:      pages: Array.isArray(pagesData.data) ? pagesData.data : [],
+  server.js:801:    });
+  server.js:802:
+> server.js:803:    const facebookRuntime = facebookRuntimeFor(request);
+> server.js:804:    facebookRuntime.currentLiveId = "";
+> server.js:805:    facebookRuntime.initialCommentsLoaded = false;
+> server.js:806:    facebookRuntime.seenCommentIds.clear();
+> server.js:807:    startFacebookPolling(request.davabridgeSession.id, facebookConnection, facebookRuntimeFor(request));
+  server.js:808:
+> server.js:809:    console.log(`Facebook connected for ${facebookConnection.userName || "user"}.`);
+> server.js:810:    console.log(`Facebook Pages found: ${facebookConnection.pages.length}.`);
+> server.js:811:    return response.redirect("/?facebook=connected");
+  server.js:812:  } catch (error) {
+> server.js:813:    const message = error instanceof Error ? error.message : "Facebook could not be connected.";
+> server.js:814:    console.error("Facebook OAuth error:", message);
+> server.js:815:    stopFacebookPolling(facebookRuntimeFor(request));
+> server.js:816:    Object.assign(facebookConnection, createEmptyFacebookConnection(), { error: message });
+> server.js:817:    return response.redirect(`/?facebook=error&message=${encodeURIComponent(message)}`);
+  server.js:818:  }
+  server.js:819:});
+  server.js:820:
+> server.js:821:app.get("/api/facebook/status", async (request, response) => {
+> server.js:822:  const facebookConnection =
+> server.js:823:    platformConnectionFor(request, "facebook");
+  server.js:824:
+  server.js:825:  const runtime =
+> server.js:826:    facebookRuntimeFor(request);
+> server.js:827:  if (!facebookConnection.connected || !facebookConnection.userAccessToken) {
+  server.js:828:    return response.json({
+  server.js:829:      ok: true,
+  server.js:830:      connected: false,
+  server.js:831:      userId: "",
+  server.js:832:      userName: "",
+  server.js:838:
+  server.js:839:  try {
+> server.js:840:    const profileUrl = new URL(`https://graph.facebook.com/${FACEBOOK_GRAPH_VERSION}/me`);
+  server.js:841:    profileUrl.searchParams.set("fields", "id,name");
+> server.js:842:    profileUrl.searchParams.set("access_token", facebookConnection.userAccessToken);
+> server.js:843:    const profileData = await readFacebookJson(profileUrl.toString(), {}, runtime);
+  server.js:844:
+> server.js:845:    const pagesUrl = new URL(`https://graph.facebook.com/${FACEBOOK_GRAPH_VERSION}/me/accounts`);
+  server.js:846:    pagesUrl.searchParams.set("fields", "id,name,category,tasks,access_token");
+> server.js:847:    pagesUrl.searchParams.set("access_token", facebookConnection.userAccessToken);
+> server.js:848:    const pagesData = await readFacebookJson(pagesUrl.toString(), {}, runtime);
+  server.js:849:
+  server.js:850:    const pages = Array.isArray(pagesData.data) ? pagesData.data : [];
+  server.js:851:
+  server.js:852:    if (!profileData.id || pages.length === 0) {
+> server.js:853:      throw new Error("The saved Facebook connection is no longer valid.");
+  server.js:854:    }
+  server.js:855:
+> server.js:856:    Object.assign(facebookConnection, {
+  server.js:857:      connected: true,
+  server.js:858:      userId: String(profileData.id),
+  server.js:859:      userName: repairMojibake(profileData.name),
+  server.js:860:      pages,
+  server.js:861:      error: ""
+  server.js:864:    return response.json({
+  server.js:865:      ok: true,
+> server.js:866:      ...publicFacebookConnection(facebookConnection),
+  server.js:867:    });
+  server.js:868:  } catch (error) {
+> server.js:869:    if (error instanceof FacebookApiError && error.isRateLimit) {
+  server.js:870:      return response.status(429).json({
+  server.js:871:        ok: false,
+> server.js:872:        connected: facebookConnection.connected,
+  server.js:873:        rateLimited: true,
+> server.js:874:        error: facebookCooldownMessage(runtime),
+> server.js:875:        ...publicFacebookConnection(facebookConnection),
+  server.js:876:      });
+  server.js:877:    }
+  server.js:878:
+  server.js:879:    const message = error instanceof Error
+  server.js:880:      ? error.message
+> server.js:881:      : "The saved Facebook connection could not be validated.";
+  server.js:882:
+> server.js:883:    console.warn("Facebook saved connection is invalid:", message);
+> server.js:884:    stopFacebookPolling(facebookRuntimeFor(request));
+  server.js:885:
+  server.js:886:    Object.assign(
+> server.js:887:      facebookConnection,
+> server.js:888:      createEmptyFacebookConnection(),
+> server.js:889:      { error: "Facebook needs reconnecting." }
+  server.js:890:    );
+  server.js:891:
+  server.js:892:    return response.json({
+  server.js:893:      ok: true,
+> server.js:894:      ...publicFacebookConnection(facebookConnection),
+  server.js:895:    });
+  server.js:896:  }
+  server.js:897:});
+  server.js:898:
+> server.js:899:function isActiveFacebookLiveStatus(value) {
+  server.js:900:  const status = String(value || "").trim().toUpperCase();
+  server.js:901:  return status === "LIVE" || status === "LIVE_NOW";
+  server.js:902:}
+  server.js:903:
+> server.js:904:async function findActiveFacebookLive(facebookConnection, runtime = null) {
+> server.js:905:  for (const page of Array.isArray(facebookConnection.pages) ? facebookConnection.pages : []) {
+  server.js:906:    const pageId = String(page.id || "");
+  server.js:907:    const pageAccessToken = String(page.access_token || "");
+  server.js:908:    if (!pageId || !pageAccessToken) continue;
+  server.js:909:
+> server.js:910:    const liveVideosUrl = new URL(`https://graph.facebook.com/${FACEBOOK_GRAPH_VERSION}/${pageId}/live_videos`);
+  server.js:911:    liveVideosUrl.searchParams.set("fields", "id,title,description,status,creation_time");
+  server.js:912:    liveVideosUrl.searchParams.set("limit", "25");
+  server.js:913:    liveVideosUrl.searchParams.set("source", "owner");
+  server.js:914:    liveVideosUrl.searchParams.set("access_token", pageAccessToken);
+> server.js:915:    const data = await readFacebookJson(liveVideosUrl.toString(), {}, runtime);
+  server.js:916:    const liveVideos = Array.isArray(data.data) ? data.data : [];
+  server.js:917:
+  server.js:918:    console.log(
+> server.js:919:      `Facebook Live check for ${repairMojibake(page.name) || pageId}:`,
+  server.js:920:      liveVideos.length
+  server.js:921:        ? liveVideos.map((video) => `${String(video.id || "unknown")}:${String(video.status || "unknown")}`).join(", ")
+  server.js:922:        : "no LiveVideo objects returned"
+  server.js:923:    );
+  server.js:924:
+> server.js:925:    const activeLiveVideo = liveVideos.find((video) => isActiveFacebookLiveStatus(video.status));
+  server.js:926:    if (activeLiveVideo) return { page, pageId, pageAccessToken, activeLiveVideo };
+  server.js:927:  }
+  server.js:928:
+  server.js:929:  return null;
+  server.js:930:}
+  server.js:937:}
+  server.js:938:
+> server.js:939:function rememberFacebookComment(runtime, commentId) {
+  server.js:940:  runtime.seenCommentIds.add(commentId);
+  server.js:941:  if (runtime.seenCommentIds.size > 2000) {
+  server.js:942:    const oldest = runtime.seenCommentIds.values().next().value;
+  server.js:943:    if (oldest) runtime.seenCommentIds.delete(oldest);
+  server.js:944:  }
+  server.js:945:}
+  server.js:946:
+> server.js:947:async function pollFacebookComments(sessionId, facebookConnection, runtime) {
+> server.js:948:  if (runtime.pollBusy || !facebookConnection.connected || !facebookConnection.pages.length) return;
+> server.js:949:  if (facebookCooldownRemainingMs(runtime) > 0) return;
+  server.js:950:  runtime.pollBusy = true;
+  server.js:951:
+  server.js:952:  try {
+> server.js:953:    const found = await findActiveFacebookLive(facebookConnection, runtime);
+  server.js:954:    if (!found) {
+  server.js:955:      sendJsonToSession(sessionId, {
+> server.js:956:        type: "facebook_viewers",
+  server.js:957:        viewers: 0,
+  server.js:958:      });
+  server.js:959:
+  server.js:960:      if (runtime.currentLiveId) {
+> server.js:961:        sendJsonToSession(sessionId, { type: "facebook_status", connected: true, live: false, status: "Facebook is connected, but no active Facebook Live video was found." });
+  server.js:962:      }
+  server.js:963:
+  server.js:964:      runtime.currentLiveId = "";
+  server.js:965:      runtime.initialCommentsLoaded = false;
+  server.js:966:      runtime.seenCommentIds.clear();
+  server.js:970:    const liveVideoId = String(found.activeLiveVideo.id || "");
+  server.js:971:
+> server.js:972:    let facebookViewers = 0;
+  server.js:973:
+  server.js:974:    try {
+  server.js:975:      const viewersUrl = new URL(
+> server.js:976:        `https://graph.facebook.com/${FACEBOOK_GRAPH_VERSION}/${encodeURIComponent(liveVideoId)}`
+  server.js:977:      );
+  server.js:978:
+  server.js:979:      viewersUrl.searchParams.set("fields", "live_views");
+  server.js:980:      viewersUrl.searchParams.set("access_token", found.pageAccessToken);
+  server.js:981:
+> server.js:982:      const viewersData = await readFacebookJson(viewersUrl.toString(), {}, runtime);
+  server.js:983:
+> server.js:984:      facebookViewers = Number(viewersData.live_views || 0);
+  server.js:985:
+> server.js:986:      if (!Number.isFinite(facebookViewers) || facebookViewers < 0) {
+> server.js:987:        facebookViewers = 0;
+  server.js:988:      }
+  server.js:989:    } catch (viewerError) {
+  server.js:990:      console.warn(
+> server.js:991:        "Facebook viewer count unavailable:",
+  server.js:992:        viewerError instanceof Error ? viewerError.message : viewerError
+  server.js:993:      );
+  server.js:994:
+> server.js:995:      facebookViewers = 0;
+  server.js:996:    }
+  server.js:997:
+  server.js:998:    sendJsonToSession(sessionId, {
+> server.js:999:      type: "facebook_viewers",
+> server.js:1000:      viewers: facebookViewers,
+  server.js:1001:    });
+  server.js:1002:
+  server.js:1003:    if (liveVideoId !== runtime.currentLiveId) {
+  server.js:1004:      runtime.currentLiveId = liveVideoId;
+  server.js:1005:      runtime.initialCommentsLoaded = false;
+  server.js:1006:      runtime.seenCommentIds.clear();
+  server.js:1007:      sendJsonToSession(sessionId, {
+> server.js:1008:        type: "facebook_status",
+  server.js:1009:        connected: true,
+  server.js:1010:        live: true,
+> server.js:1011:        status: `Listening to ${repairMojibake(found.page.name) || "Facebook Page"} Live comments`,
+  server.js:1012:        liveVideoId,
+  server.js:1013:      });
+  server.js:1014:    }
+  server.js:1015:
+> server.js:1016:    const commentsUrl = new URL(`https://graph.facebook.com/${FACEBOOK_GRAPH_VERSION}/${encodeURIComponent(liveVideoId)}/comments`);
+  server.js:1017:    commentsUrl.searchParams.set("fields", "id,from{name,id},message,created_time");
+  server.js:1018:    commentsUrl.searchParams.set("filter", "stream");
+  server.js:1019:    commentsUrl.searchParams.set("order", "chronological");
+  server.js:1020:    commentsUrl.searchParams.set("limit", "100");
+  server.js:1021:    commentsUrl.searchParams.set("access_token", found.pageAccessToken);
+> server.js:1022:    const commentsData = await readFacebookJson(commentsUrl.toString(), {}, runtime);
+  server.js:1023:    const comments = Array.isArray(commentsData.data) ? commentsData.data : [];
+  server.js:1024:
+  server.js:1025:    if (!runtime.initialCommentsLoaded) {
+  server.js:1026:      runtime.initialCommentsLoaded = true;
+> server.js:1027:      console.log(`Facebook initial comment fetch returned ${comments.length} comment(s).`);
+  server.js:1028:    }
+  server.js:1029:
+  server.js:1030:    for (const comment of comments) {
+  server.js:1031:      const id = String(comment?.id || "");
+  server.js:1032:      const text = repairMojibake(comment?.message);
+  server.js:1033:      if (!id || !text || runtime.seenCommentIds.has(id)) continue;
+> server.js:1034:      rememberFacebookComment(runtime, id);
+  server.js:1035:      sendJsonToSession(sessionId, {
+  server.js:1036:        type: "chat_message",
+  server.js:1037:        message: {
+> server.js:1038:          id: `facebook-${id}`,
+> server.js:1039:          platform: "Facebook",
+> server.js:1040:          username: safeUsername(comment?.from?.name, "Facebook viewer"),
+  server.js:1041:          text,
+  server.js:1042:          createdTime: String(comment?.created_time || ""),
+  server.js:1043:        },
+  server.js:1044:      });
+  server.js:1045:    }
+  server.js:1046:  } catch (error) {
+> server.js:1047:    const message = error instanceof Error ? error.message : "Could not receive Facebook Live comments.";
+> server.js:1048:    if (!(error instanceof FacebookApiError && error.isLocalCooldown)) {
+> server.js:1049:      console.error("Facebook comment polling error:", message);
+  server.js:1050:    }
+  server.js:1051:    sendJsonToSession(sessionId, {
+> server.js:1052:      type: "facebook_status",
+  server.js:1053:      connected: true,
+  server.js:1054:      live: Boolean(runtime.currentLiveId),
+> server.js:1055:      rateLimited: error instanceof FacebookApiError ? error.isRateLimit : false,
+  server.js:1056:      retryAfter: runtime.rateLimitedUntil
+  server.js:1057:        ? new Date(runtime.rateLimitedUntil).toISOString()
+  server.js:1058:        : "",
+  server.js:1059:      status:
+> server.js:1060:        error instanceof FacebookApiError && error.isRateLimit
+> server.js:1061:          ? facebookCooldownMessage(runtime)
+> server.js:1062:          : `Facebook comment error: ${message}`,
+  server.js:1063:    });
+  server.js:1064:  } finally {
+  server.js:1065:    runtime.pollBusy = false;
+  server.js:1066:  }
+  server.js:1067:}
+  server.js:1068:
+> server.js:1069:function startFacebookPolling(sessionId, facebookConnection, runtime) {
+  server.js:1070:  if (runtime.pollTimer) return;
+> server.js:1071:  runtime.pollTimer = setInterval(() => pollFacebookComments(sessionId, facebookConnection, runtime).catch((error) => console.error("Facebook poll error:", error)), FACEBOOK_POLL_INTERVAL_MS);
+> server.js:1072:  pollFacebookComments(sessionId, facebookConnection, runtime).catch((error) => console.error("Facebook initial poll error:", error));
+  server.js:1073:}
+  server.js:1074:
+> server.js:1075:function stopFacebookPolling(runtime) {
+  server.js:1076:  if (runtime.pollTimer) clearInterval(runtime.pollTimer);
+  server.js:1077:  runtime.pollTimer = null;
+  server.js:1078:  runtime.pollBusy = false;
+  server.js:1079:  runtime.currentLiveId = "";
+  server.js:1080:  runtime.initialCommentsLoaded = false;
+  server.js:1082:}
+  server.js:1083:
+> server.js:1084:app.get("/api/facebook/live-status", async (request, response) => {
+> server.js:1085:  const facebookConnection =
+> server.js:1086:    platformConnectionFor(request, "facebook");
+  server.js:1087:
+  server.js:1088:  const runtime =
+> server.js:1089:    facebookRuntimeFor(request);
+> server.js:1090:  if (!facebookConnection.connected) {
+> server.js:1091:    return response.status(401).json({ ok: false, connected: false, live: false, error: "Facebook is not connected." });
+  server.js:1092:  }
+> server.js:1093:  if (!facebookConnection.pages.length) {
+> server.js:1094:    return response.status(404).json({ ok: false, connected: true, live: false, error: "No Facebook Pages were found." });
+  server.js:1095:  }
+> server.js:1096:  if (facebookCooldownRemainingMs(runtime) > 0) {
+  server.js:1097:    return response.status(429).json({
+  server.js:1098:      ok: false,
+  server.js:1099:      connected: true,
+> server.js:1100:      live: Boolean(facebookRuntime.currentLiveId),
+  server.js:1101:      rateLimited: true,
+  server.js:1102:      retryAfter: new Date(runtime.rateLimitedUntil).toISOString(),
+> server.js:1103:      error: facebookCooldownMessage(runtime),
+  server.js:1104:    });
+  server.js:1105:  }
+  server.js:1106:
+  server.js:1107:  try {
+> server.js:1108:    const found = await findActiveFacebookLive(facebookConnection, runtime);
+> server.js:1109:    if (!found) return response.json({ ok: true, connected: true, live: false, status: "Facebook is connected, but no active Facebook Live video was found." });
+  server.js:1110:
+  server.js:1111:    return response.json({
+  server.js:1112:      ok: true,
+  server.js:1113:      connected: true,
+  server.js:1114:      live: true,
+> server.js:1115:      page: { id: found.pageId, name: repairMojibake(found.page.name) || "Facebook Page" },
+  server.js:1116:      liveVideo: {
+  server.js:1117:        id: String(found.activeLiveVideo.id || ""),
+> server.js:1118:        title: repairMojibake(found.activeLiveVideo.title || found.activeLiveVideo.description) || "Facebook Live",
+  server.js:1119:        status: String(found.activeLiveVideo.status || "LIVE_NOW"),
+  server.js:1120:        creationTime: String(found.activeLiveVideo.creation_time || ""),
+  server.js:1121:      },
+  server.js:1122:    });
+  server.js:1123:  } catch (error) {
+> server.js:1124:    const message = error instanceof Error ? error.message : "Could not check Facebook Live status.";
+> server.js:1125:    console.error("Facebook Live detection error:", message);
+  server.js:1126:    return response.status(500).json({ ok: false, connected: true, live: false, error: message });
+  server.js:1127:  }
+  server.js:1128:});
+  server.js:1129:
+> server.js:1130:app.get("/api/facebook/debug-live", async (request, response) => {
+> server.js:1131:  const facebookConnection =
+> server.js:1132:    platformConnectionFor(request, "facebook");
+  server.js:1133:
+  server.js:1134:  const runtime =
+> server.js:1135:    facebookRuntimeFor(request);
+> server.js:1136:  if (!facebookConnection.connected) {
+  server.js:1137:    return response.status(401).json({
+  server.js:1138:      ok: false,
+  server.js:1139:      connected: false,
+> server.js:1140:      error: "Facebook is not connected.",
+  server.js:1141:    });
+  server.js:1142:  }
+  server.js:1143:
+> server.js:1144:  if (!facebookConnection.pages.length) {
+  server.js:1145:    return response.status(404).json({
+  server.js:1146:      ok: false,
+  server.js:1147:      connected: true,
+> server.js:1148:      error: "No Facebook Pages were found.",
+  server.js:1149:    });
+  server.js:1150:  }
+  server.js:1151:
+> server.js:1152:  if (facebookCooldownRemainingMs(runtime) > 0) {
+  server.js:1153:    return response.status(429).json({
+  server.js:1154:      ok: false,
+  server.js:1155:      connected: true,
+  server.js:1156:      rateLimited: true,
+  server.js:1157:      retryAfter: new Date(runtime.rateLimitedUntil).toISOString(),
+> server.js:1158:      error: facebookCooldownMessage(runtime),
+  server.js:1159:    });
+  server.js:1160:  }
+  server.js:1161:
+  server.js:1162:  try {
+> server.js:1163:    const found = await findActiveFacebookLive(facebookConnection, runtime);
+  server.js:1164:
+  server.js:1165:    if (!found) {
+  server.js:1166:      return response.json({
+  server.js:1167:        ok: true,
+  server.js:1168:        connected: true,
+  server.js:1169:        live: false,
+> server.js:1170:        status: "No active Facebook Live video was found.",
+  server.js:1171:      });
+  server.js:1172:    }
+  server.js:1173:
+  server.js:1174:    const liveVideoId = String(found.activeLiveVideo.id || "");
+  server.js:1175:
+  server.js:1176:    const debugUrl = new URL(
+> server.js:1177:      `https://graph.facebook.com/${FACEBOOK_GRAPH_VERSION}/${encodeURIComponent(liveVideoId)}`
+  server.js:1178:    );
+  server.js:1179:
+  server.js:1180:    debugUrl.searchParams.set(
+  server.js:1181:      "fields",
+  server.js:1182:      "id,title,description,status,creation_time"
+  server.js:1188:    );
+  server.js:1189:
+> server.js:1190:    const liveVideoData = await readFacebookJson(debugUrl.toString(), {}, runtime);
+  server.js:1191:
+  server.js:1192:    return response.json({
+  server.js:1193:      ok: true,
+  server.js:1194:      connected: true,
+  server.js:1195:      live: true,
+  server.js:1196:      page: {
+  server.js:1197:        id: found.pageId,
+> server.js:1198:        name: repairMojibake(found.page.name) || "Facebook Page",
+  server.js:1199:      },
+  server.js:1200:      liveVideo: liveVideoData,
+  server.js:1201:      returnedFields: Object.keys(liveVideoData || {}),
+  server.js:1202:    });
+  server.js:1203:  } catch (error) {
+  server.js:1205:      error instanceof Error
+  server.js:1206:        ? error.message
+> server.js:1207:        : "Could not inspect Facebook Live fields.";
+  server.js:1208:
+> server.js:1209:    console.error("Facebook Live debug error:", message);
+  server.js:1210:
+  server.js:1211:    return response.status(500).json({
+  server.js:1212:      ok: false,
+  server.js:1213:      connected: true,
+  server.js:1214:      error: message,
+  server.js:1217:});
+  server.js:1218:
+> server.js:1219:app.post("/api/facebook/disconnect", (request, response) => {
+> server.js:1220:  const facebookConnection =
+> server.js:1221:    platformConnectionFor(request, "facebook");
+  server.js:1222:
+> server.js:1223:  const facebookRuntime =
+> server.js:1224:    facebookRuntimeFor(request);
+  server.js:1225:
+> server.js:1226:  stopFacebookPolling(facebookRuntime);
+  server.js:1227:
+  server.js:1228:  Object.assign(
+> server.js:1229:    facebookConnection,
+> server.js:1230:    createEmptyFacebookConnection()
+  server.js:1231:  );
+> server.js:1232:  response.json({ ok: true, connected: false, status: "Facebook disconnected from DavaBridge." });
+  server.js:1233:});
+  server.js:1234:
+> server.js:1235:app.post("/api/facebook/send-message", async (request, response) => {
+> server.js:1236:  const facebookConnection =
+> server.js:1237:    platformConnectionFor(request, "facebook");
+  server.js:1238:
+  server.js:1239:  const runtime =
+> server.js:1240:    facebookRuntimeFor(request);
+  server.js:1241:  const message = repairMojibake(request.body?.message).slice(0, 500);
+> server.js:1242:  if (!message) return response.status(400).json({ ok: false, sent: false, error: "Enter a Facebook message first." });
+> server.js:1243:  if (!facebookConnection.connected) return response.status(401).json({ ok: false, sent: false, error: "Facebook is not connected." });
+> server.js:1244:  if (!facebookConnection.pages.length) return response.status(404).json({ ok: false, sent: false, error: "No Facebook Pages were found." });
+> server.js:1245:  if (facebookCooldownRemainingMs(runtime) > 0) {
+  server.js:1246:    return response.status(429).json({
+  server.js:1247:      ok: false,
+  server.js:1248:      sent: false,
+  server.js:1249:      rateLimited: true,
+  server.js:1250:      retryAfter: new Date(runtime.rateLimitedUntil).toISOString(),
+> server.js:1251:      error: facebookCooldownMessage(runtime),
+  server.js:1252:    });
+  server.js:1253:  }
+  server.js:1254:
+  server.js:1255:  try {
+> server.js:1256:    const found = await findActiveFacebookLive(facebookConnection, runtime);
+> server.js:1257:    if (!found) return response.status(404).json({ ok: false, sent: false, error: "Facebook is connected, but no active Facebook Live video was found." });
+  server.js:1258:
+> server.js:1259:    const commentsUrl = `https://graph.facebook.com/${FACEBOOK_GRAPH_VERSION}/${encodeURIComponent(String(found.activeLiveVideo.id))}/comments`;
+  server.js:1260:    const commentBody = new URLSearchParams({ message, access_token: found.pageAccessToken });
+> server.js:1261:    const commentData = await readFacebookJson(
+  server.js:1262:      commentsUrl,
+  server.js:1263:      {
+  server.js:1264:        method: "POST",
+  server.js:1265:        headers: {
+  server.js:1266:          "Content-Type":
+  server.js:1275:      ok: true,
+  server.js:1276:      sent: true,
+> server.js:1277:      status: `Message sent to ${repairMojibake(found.page.name) || "Facebook Page"}.`,
+> server.js:1278:      page: { id: found.pageId, name: repairMojibake(found.page.name) || "Facebook Page" },
+  server.js:1279:      liveVideoId: String(found.activeLiveVideo.id),
+  server.js:1280:      commentId: String(commentData.id || ""),
+  server.js:1281:    });
+  server.js:1282:  } catch (error) {
+> server.js:1283:    const messageText = error instanceof Error ? error.message : "The Facebook message could not be sent.";
+> server.js:1284:    console.error("Facebook Live send error:", messageText);
+  server.js:1285:    return response.status(500).json({ ok: false, sent: false, error: messageText });
+  server.js:1286:  }
+  server.js:1287:});
+  server.js:1288:
+  server.js:1289:
+> server.js:1290:function publicMixcloudConnection(mixcloudConnection) {
+  server.js:1291:  return {
+> server.js:1292:    connected: mixcloudConnection.connected,
+> server.js:1293:    userKey: mixcloudConnection.userKey,
+> server.js:1294:    userName: mixcloudConnection.userName,
+> server.js:1295:    displayName: mixcloudConnection.displayName,
+> server.js:1296:    connectedAt: mixcloudConnection.connectedAt,
+> server.js:1297:    error: mixcloudConnection.error,
+  server.js:1298:  };
+  server.js:1299:}
+  server.js:1300:
+> server.js:1301:function removeExpiredMixcloudStates() {
+  server.js:1302:  const now = Date.now();
+> server.js:1303:  for (const [state, login] of mixcloudLoginStates.entries()) {
+> server.js:1304:    if (now - login.createdAt > 10 * 60 * 1000) mixcloudLoginStates.delete(state);
+  server.js:1305:  }
+  server.js:1306:}
+  server.js:1307:
+  server.js:1308:function base64UrlSha256(value) {
+  server.js:1309:  return crypto.createHash("sha256").update(value).digest("base64url");
+  server.js:1310:}
+  server.js:1311:
+> server.js:1312:async function readMixcloudJson(url, options = {}) {
+  server.js:1313:  const apiResponse = await fetch(url, options);
+  server.js:1314:  const data = await apiResponse.json().catch(() => ({}));
+  server.js:1315:  if (!apiResponse.ok || data?.error) {
+> server.js:1316:    const message = data?.error_description || data?.error?.message || data?.error || `Mixcloud returned HTTP ${apiResponse.status}.`;
+  server.js:1317:    throw new Error(String(message));
+  server.js:1318:  }
+  server.js:1319:  return data;
+  server.js:1320:}
+  server.js:1321:
+> server.js:1322:app.get("/auth/mixcloud", (request, response) => {
+> server.js:1323:  if (!MIXCLOUD_CLIENT_ID || !MIXCLOUD_CLIENT_SECRET) {
+> server.js:1324:    return response.status(503).json({ ok: false, error: "Mixcloud is not configured. Add MIXCLOUD_CLIENT_ID and MIXCLOUD_CLIENT_SECRET." });
+  server.js:1325:  }
+  server.js:1326:
+> server.js:1327:  removeExpiredMixcloudStates();
+  server.js:1328:  const state = crypto.randomBytes(32).toString("base64url");
+  server.js:1329:  const codeVerifier = crypto.randomBytes(64).toString("base64url");
+> server.js:1330:  mixcloudLoginStates.set(state, {
+  server.js:1331:    createdAt: Date.now(),
+  server.js:1332:    codeVerifier,
+  server.js:1333:    sessionId: request.davabridgeSession.id
+  server.js:1334:  });
+  server.js:1335:
+> server.js:1336:  const loginUrl = new URL("https://www.mixcloud.com/oauth/authorize/");
+  server.js:1337:  loginUrl.searchParams.set("response_type", "code");
+> server.js:1338:  loginUrl.searchParams.set("client_id", MIXCLOUD_CLIENT_ID);
+> server.js:1339:  loginUrl.searchParams.set("redirect_uri", MIXCLOUD_REDIRECT_URI);
+  server.js:1340:  loginUrl.searchParams.set("state", state);
+  server.js:1341:  loginUrl.searchParams.set("code_challenge", base64UrlSha256(codeVerifier));
+  server.js:1342:  loginUrl.searchParams.set("code_challenge_method", "S256");
+  server.js:1343:  return response.redirect(loginUrl.toString());
+  server.js:1344:});
+  server.js:1345:
+> server.js:1346:app.get("/auth/mixcloud/callback", async (request, response) => {
+> server.js:1347:  const mixcloudConnection =
+> server.js:1348:    platformConnectionFor(request, "mixcloud");
+  server.js:1349:  const code = String(request.query.code || "");
+  server.js:1350:  const state = String(request.query.state || "");
+  server.js:1351:  const oauthError = String(request.query.error || "");
+  server.js:1352:  const oauthErrorDescription = String(request.query.error_description || "");
+  server.js:1353:
+> server.js:1354:  removeExpiredMixcloudStates();
+> server.js:1355:  const login = mixcloudLoginStates.get(state);
+  server.js:1356:
+  server.js:1357:  if (oauthError) {
+> server.js:1358:    mixcloudConnection.error = oauthErrorDescription || "Mixcloud login was cancelled.";
+> server.js:1359:    return response.redirect(`/?mixcloud=error&message=${encodeURIComponent(mixcloudConnection.error)}`);
+  server.js:1360:  }
+  server.js:1361:  if (
+  server.js:1362:    !state ||
+  server.js:1363:    !login ||
+  server.js:1364:    login.sessionId !== request.davabridgeSession.id
+  server.js:1365:  ) {
+> server.js:1366:    mixcloudConnection.error =
+> server.js:1367:      "Mixcloud login could not be verified for this DavaBridge session.";
+  server.js:1368:
+  server.js:1369:    return response.redirect(
+> server.js:1370:      `/?mixcloud=error&message=${encodeURIComponent(
+> server.js:1371:        mixcloudConnection.error
+  server.js:1372:      )}`
+  server.js:1373:    );
+  server.js:1374:  }
+  server.js:1375:
+> server.js:1376:  mixcloudLoginStates.delete(state);
+  server.js:1377:  if (!code) {
+> server.js:1378:    mixcloudConnection.error = "Mixcloud did not return an authorization code.";
+> server.js:1379:    return response.redirect(`/?mixcloud=error&message=${encodeURIComponent(mixcloudConnection.error)}`);
+  server.js:1380:  }
+  server.js:1381:
+  server.js:1382:  try {
+> server.js:1383:    const basicCredentials = Buffer.from(`${MIXCLOUD_CLIENT_ID}:${MIXCLOUD_CLIENT_SECRET}`).toString("base64");
+  server.js:1384:    const tokenBody = new URLSearchParams({
+  server.js:1385:      grant_type: "authorization_code",
+  server.js:1386:      code,
+> server.js:1387:      redirect_uri: MIXCLOUD_REDIRECT_URI,
+  server.js:1388:      code_verifier: login.codeVerifier,
+  server.js:1389:    });
+> server.js:1390:    const tokenData = await readMixcloudJson("https://www.mixcloud.com/oauth/access_token/", {
+  server.js:1391:      method: "POST",
+  server.js:1392:      headers: {
+  server.js:1393:        Authorization: `Basic ${basicCredentials}`,
+  server.js:1394:        "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8",
+  server.js:1395:      },
+  server.js:1397:    });
+  server.js:1398:    const accessToken = String(tokenData.access_token || "");
+> server.js:1399:    if (!accessToken) throw new Error("Mixcloud did not return an access token.");
+  server.js:1400:
+> server.js:1401:    const profileData = await readMixcloudJson("https://api.mixcloud.com/me/", {
+  server.js:1402:      headers: { Authorization: `Bearer ${accessToken}` },
+  server.js:1403:    });
+  server.js:1404:
+> server.js:1405:    Object.assign(mixcloudConnection, {
+  server.js:1406:      connected: true,
+  server.js:1407:      accessToken,
+  server.js:1408:      userKey: String(profileData.key || ""),
+  server.js:1409:      userName: repairMojibake(profileData.username || ""),
+  server.js:1410:      displayName: repairMojibake(
+  server.js:1411:        profileData.name ||
+  server.js:1412:        profileData.username ||
+> server.js:1413:        "Mixcloud user"
+  server.js:1414:      ),
+  server.js:1415:      connectedAt: new Date().toISOString(),
+  server.js:1416:      error: ""
+  server.js:1417:    });
+> server.js:1418:    console.log(`Mixcloud connected for ${mixcloudConnection.displayName || mixcloudConnection.userName || "user"}.`);
+> server.js:1419:    return response.redirect("/?mixcloud=connected");
+  server.js:1420:  } catch (error) {
+> server.js:1421:    const message = error instanceof Error ? error.message : "Mixcloud could not be connected.";
+> server.js:1422:    console.error("Mixcloud OAuth error:", message);
+> server.js:1423:    Object.assign(mixcloudConnection, createEmptyMixcloudConnection(), { error: message });
+> server.js:1424:    return response.redirect(`/?mixcloud=error&message=${encodeURIComponent(message)}`);
+  server.js:1425:  }
+  server.js:1426:});
+  server.js:1427:
+> server.js:1428:app.get("/api/mixcloud/status", async (request, response) => {
+> server.js:1429:  const mixcloudConnection =
+> server.js:1430:    platformConnectionFor(request, "mixcloud");
+> server.js:1431:  if (!mixcloudConnection.connected || !mixcloudConnection.accessToken) {
+> server.js:1432:    return response.json({ ok: true, ...publicMixcloudConnection(mixcloudConnection) });
+  server.js:1433:  }
+  server.js:1434:  try {
+> server.js:1435:    const profileData = await readMixcloudJson("https://api.mixcloud.com/me/", {
+> server.js:1436:      headers: { Authorization: `Bearer ${mixcloudConnection.accessToken}` },
+  server.js:1437:    });
+> server.js:1438:    mixcloudConnection = {
+> server.js:1439:      ...mixcloudConnection,
+  server.js:1440:      connected: true,
+> server.js:1441:      userKey: String(profileData.key || mixcloudConnection.userKey),
+> server.js:1442:      userName: repairMojibake(profileData.username || mixcloudConnection.userName),
+> server.js:1443:      displayName: repairMojibake(profileData.name || profileData.username || mixcloudConnection.displayName),
+  server.js:1444:      error: "",
+  server.js:1445:    };
+> server.js:1446:    return response.json({ ok: true, ...publicMixcloudConnection(mixcloudConnection) });
+  server.js:1447:  } catch (error) {
+> server.js:1448:    const message = error instanceof Error ? error.message : "The saved Mixcloud connection could not be validated.";
+> server.js:1449:    Object.assign(mixcloudConnection, createEmptyMixcloudConnection(), { error: "Mixcloud needs reconnecting." });
+> server.js:1450:    return response.status(401).json({ ok: false, ...publicMixcloudConnection(mixcloudConnection), details: message });
+  server.js:1451:  }
+  server.js:1452:});
+  server.js:1453:
+> server.js:1454:app.post("/api/mixcloud/disconnect", async (request, response) => {
+> server.js:1455:  const mixcloudConnection =
+> server.js:1456:    platformConnectionFor(request, "mixcloud");
+> server.js:1457:  const token = mixcloudConnection.accessToken;
+> server.js:1458:  if (token && MIXCLOUD_CLIENT_ID && MIXCLOUD_CLIENT_SECRET) {
+  server.js:1459:    try {
+> server.js:1460:      const basicCredentials = Buffer.from(`${MIXCLOUD_CLIENT_ID}:${MIXCLOUD_CLIENT_SECRET}`).toString("base64");
+> server.js:1461:      await fetch("https://www.mixcloud.com/oauth/revoke/", {
+  server.js:1462:        method: "POST",
+  server.js:1463:        headers: {
+  server.js:1464:          Authorization: `Basic ${basicCredentials}`,
+  server.js:1465:          "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8",
+  server.js:1466:        },
+  server.js:1468:      });
+  server.js:1469:    } catch (error) {
+> server.js:1470:      console.warn("Mixcloud token revocation warning:", error instanceof Error ? error.message : error);
+  server.js:1471:    }
+  server.js:1472:  }
+> server.js:1473:  Object.assign(mixcloudConnection, createEmptyMixcloudConnection());
+> server.js:1474:  response.json({ ok: true, connected: false, status: "Mixcloud disconnected from DavaBridge." });
+  server.js:1475:});
+  server.js:1476:
+  server.js:1477:
+> server.js:1478:function publicKickConnection(kickConnection) {
+  server.js:1479:  return {
+> server.js:1480:    connected: kickConnection.connected,
+> server.js:1481:    userId: kickConnection.userId,
+> server.js:1482:    userName: kickConnection.userName,
+> server.js:1483:    connectedAt: kickConnection.connectedAt,
+> server.js:1484:    scopes: kickConnection.scopes,
+> server.js:1485:    error: kickConnection.error,
+  server.js:1486:  };
+  server.js:1487:}
+  server.js:1488:
+> server.js:1489:function removeExpiredKickStates() {
+  server.js:1490:  const now = Date.now();
+> server.js:1491:  for (const [state, login] of kickLoginStates.entries()) {
+> server.js:1492:    if (now - login.createdAt > 10 * 60 * 1000) kickLoginStates.delete(state);
+  server.js:1493:  }
+  server.js:1494:}
+  server.js:1495:
+> server.js:1496:async function readKickJson(url, options = {}) {
+  server.js:1497:  const apiResponse = await fetch(url, options);
+  server.js:1498:  const data = await apiResponse.json().catch(() => ({}));
+  server.js:1499:  if (!apiResponse.ok || data?.error) {
+> server.js:1500:    const message = data?.message || data?.error_description || data?.error || `Kick returned HTTP ${apiResponse.status}.`;
+  server.js:1501:    throw new Error(String(message));
+  server.js:1502:  }
+  server.js:1503:  return data;
+  server.js:1504:}
+  server.js:1505:
+> server.js:1506:async function getKickProfile(accessToken) {
+> server.js:1507:  const profileData = await readKickJson("https://api.kick.com/public/v1/users", {
+  server.js:1508:    headers: {
+  server.js:1509:      Authorization: `Bearer ${accessToken}`,
+  server.js:1510:      Accept: "application/json",
+  server.js:1511:    },
+  server.js:1512:  });
+  server.js:1515:  return {
+  server.js:1516:    id: String(user?.user_id || user?.id || ""),
+> server.js:1517:    name: repairMojibake(user?.name || user?.username || user?.slug || "Kick user"),
+  server.js:1518:  };
+  server.js:1519:}
+  server.js:1520:
+> server.js:1521:app.get("/auth/kick", (request, response) => {
+> server.js:1522:  if (!KICK_CLIENT_ID || !KICK_CLIENT_SECRET) {
+> server.js:1523:    return response.status(503).json({ ok: false, error: "Kick is not configured. Add KICK_CLIENT_ID and KICK_CLIENT_SECRET." });
+  server.js:1524:  }
+  server.js:1525:
+> server.js:1526:  removeExpiredKickStates();
+  server.js:1527:  const state = crypto.randomBytes(32).toString("base64url");
+  server.js:1528:  const codeVerifier = crypto.randomBytes(64).toString("base64url");
+> server.js:1529:  kickLoginStates.set(state, {
+  server.js:1530:    createdAt: Date.now(),
+  server.js:1531:    codeVerifier,
+  server.js:1532:    sessionId: request.davabridgeSession.id
+  server.js:1533:  });
+  server.js:1534:
+> server.js:1535:  const loginUrl = new URL("https://id.kick.com/oauth/authorize");
+  server.js:1536:  loginUrl.searchParams.set("response_type", "code");
+> server.js:1537:  loginUrl.searchParams.set("client_id", KICK_CLIENT_ID);
+> server.js:1538:  loginUrl.searchParams.set("redirect_uri", KICK_REDIRECT_URI);
+> server.js:1539:  loginUrl.searchParams.set("scope", KICK_SCOPES.join(" "));
+  server.js:1540:  loginUrl.searchParams.set("state", state);
+  server.js:1541:  loginUrl.searchParams.set("code_challenge", base64UrlSha256(codeVerifier));
+  server.js:1542:  loginUrl.searchParams.set("code_challenge_method", "S256");
+  server.js:1543:  return response.redirect(loginUrl.toString());
+  server.js:1544:});
+  server.js:1545:
+> server.js:1546:app.get("/auth/kick/callback", async (request, response) => {
+> server.js:1547:  const kickConnection =
+> server.js:1548:    platformConnectionFor(request, "kick");
+  server.js:1549:  const code = String(request.query.code || "");
+  server.js:1550:  const state = String(request.query.state || "");
+  server.js:1551:  const oauthError = String(request.query.error || "");
+  server.js:1552:  const oauthErrorDescription = String(request.query.error_description || "");
+  server.js:1553:
+> server.js:1554:  removeExpiredKickStates();
+> server.js:1555:  const login = kickLoginStates.get(state);
+  server.js:1556:
+  server.js:1557:  if (oauthError) {
+> server.js:1558:    kickConnection.error = oauthErrorDescription || "Kick login was cancelled.";
+> server.js:1559:    return response.redirect(`/?kick=error&message=${encodeURIComponent(kickConnection.error)}`);
+  server.js:1560:  }
+  server.js:1561:  if (
+  server.js:1562:    !state ||
+  server.js:1563:    !login ||
+  server.js:1564:    login.sessionId !== request.davabridgeSession.id
+  server.js:1565:  ) {
+> server.js:1566:    kickConnection.error =
+> server.js:1567:      "Kick login could not be verified for this DavaBridge session.";
+  server.js:1568:
+  server.js:1569:    return response.redirect(
+> server.js:1570:      `/?kick=error&message=${encodeURIComponent(kickConnection.error)}`
+  server.js:1571:    );
+  server.js:1572:  }
+  server.js:1573:
+> server.js:1574:  kickLoginStates.delete(state);
+  server.js:1575:  if (!code) {
+> server.js:1576:    kickConnection.error = "Kick did not return an authorization code.";
+> server.js:1577:    return response.redirect(`/?kick=error&message=${encodeURIComponent(kickConnection.error)}`);
+  server.js:1578:  }
+  server.js:1579:
+  server.js:1580:  try {
+  server.js:1581:    const tokenBody = new URLSearchParams({
+  server.js:1582:      grant_type: "authorization_code",
+> server.js:1583:      client_id: KICK_CLIENT_ID,
+> server.js:1584:      client_secret: KICK_CLIENT_SECRET,
+  server.js:1585:      code,
+> server.js:1586:      redirect_uri: KICK_REDIRECT_URI,
+  server.js:1587:      code_verifier: login.codeVerifier,
+  server.js:1588:    });
+> server.js:1589:    const tokenData = await readKickJson("https://id.kick.com/oauth/token", {
+  server.js:1590:      method: "POST",
+  server.js:1591:      headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" },
+  server.js:1592:      body: tokenBody.toString(),
+  server.js:1593:    });
+  server.js:1594:    const accessToken = String(tokenData.access_token || "");
+> server.js:1595:    if (!accessToken) throw new Error("Kick did not return an access token.");
+  server.js:1596:
+> server.js:1597:    const profile = await getKickProfile(accessToken);
+> server.js:1598:    Object.assign(kickConnection, {
+  server.js:1599:      connected: true,
+  server.js:1600:      accessToken,
+  server.js:1601:      refreshToken: String(tokenData.refresh_token || ""),
+  server.js:1602:      expiresAt: Date.now() + Math.max(0, Number(tokenData.expires_in || 0)) * 1000,
+  server.js:1603:      userId: profile.id,
+  server.js:1604:      userName: profile.name,
+  server.js:1605:      connectedAt: new Date().toISOString(),
+> server.js:1606:      scopes: String(tokenData.scope || KICK_SCOPES.join(" ")).split(/\s+/).filter(Boolean),
+  server.js:1607:      error: "",
+  server.js:1608:    });
+> server.js:1609:    console.log(`Kick connected for ${kickConnection.userName || "user"}.`);
+> server.js:1610:    return response.redirect("/?kick=connected");
+  server.js:1611:  } catch (error) {
+> server.js:1612:    const message = error instanceof Error ? error.message : "Kick could not be connected.";
+> server.js:1613:    console.error("Kick OAuth error:", message);
+> server.js:1614:    Object.assign(kickConnection, createEmptyKickConnection(), { error: message });
+> server.js:1615:    return response.redirect(`/?kick=error&message=${encodeURIComponent(message)}`);
+  server.js:1616:  }
+  server.js:1617:});
+  server.js:1618:
+> server.js:1619:app.get("/api/kick/status", async (request, response) => {
+> server.js:1620:  const kickConnection =
+> server.js:1621:    platformConnectionFor(request, "kick");
+  server.js:1622:
+> server.js:1623:  if (!kickConnection.connected || !kickConnection.accessToken) {
+> server.js:1624:    return response.json({ ok: true, ...publicKickConnection(kickConnection) });
+  server.js:1625:  }
+  server.js:1626:  try {
+> server.js:1627:    const profile = await getKickProfile(kickConnection.accessToken);
+> server.js:1628:    Object.assign(kickConnection, { connected: true, userId: profile.id, userName: profile.name, error: "" });
+  server.js:1629:
+  server.js:1630:    let viewers = 0;
+  server.js:1631:
+  server.js:1632:    try {
+  server.js:1633:      if (profile.id) {
+  server.js:1634:        const livestreamUrl = new URL(
+> server.js:1635:          "https://api.kick.com/public/v1/livestreams"
+  server.js:1636:        );
+  server.js:1637:
+  server.js:1638:        livestreamUrl.searchParams.append(
+  server.js:1639:          "broadcaster_user_id",
+  server.js:1640:          String(profile.id)
+  server.js:1641:        );
+  server.js:1642:
+> server.js:1643:        const livestreamData = await readKickJson(
+  server.js:1644:          livestreamUrl.toString(),
+  server.js:1645:          {
+  server.js:1646:            headers: {
+> server.js:1647:              Authorization: `Bearer ${kickConnection.accessToken}`,
+  server.js:1648:              Accept: "application/json",
+  server.js:1649:            },
+  server.js:1650:          }
+  server.js:1651:        );
+  server.js:1652:
+  server.js:1669:    } catch (viewerError) {
+  server.js:1670:      console.warn(
+> server.js:1671:        "Kick viewer count unavailable:",
+  server.js:1672:        viewerError instanceof Error
+  server.js:1673:          ? viewerError.message
+  server.js:1674:          : viewerError
+  server.js:1675:      );
+  server.js:1676:
+  server.js:1680:    return response.json({
+  server.js:1681:      ok: true,
+> server.js:1682:      ...publicKickConnection(kickConnection),
+  server.js:1683:      viewers,
+  server.js:1684:    });
+  server.js:1685:  } catch (error) {
+> server.js:1686:    const message = error instanceof Error ? error.message : "The saved Kick connection could not be validated.";
+> server.js:1687:    Object.assign(kickConnection, createEmptyKickConnection(), { error: "Kick needs reconnecting." });
+> server.js:1688:    return response.status(401).json({ ok: false, ...publicKickConnection(kickConnection), details: message });
+  server.js:1689:  }
+  server.js:1690:});
+  server.js:1691:
+> server.js:1692:app.post("/api/kick/disconnect", async (request, response) => {
+> server.js:1693:  const kickConnection =
+> server.js:1694:    platformConnectionFor(request, "kick");
+  server.js:1695:
+> server.js:1696:  const token = kickConnection.accessToken;
+  server.js:1697:  if (token) {
+  server.js:1698:    try {
+> server.js:1699:      await fetch("https://id.kick.com/oauth/revoke", {
+  server.js:1700:        method: "POST",
+  server.js:1701:        headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" },
+  server.js:1702:        body: new URLSearchParams({ token, token_type_hint: "access_token" }).toString(),
+  server.js:1703:      });
+  server.js:1704:    } catch (error) {
+> server.js:1705:      console.warn("Kick token revocation warning:", error instanceof Error ? error.message : error);
+  server.js:1706:    }
+  server.js:1707:  }
+> server.js:1708:  Object.assign(kickConnection, createEmptyKickConnection());
+> server.js:1709:  response.json({ ok: true, connected: false, status: "Kick disconnected from DavaBridge." });
+  server.js:1710:});
+  server.js:1711:
+> server.js:1712:app.post("/api/kick/send-message", async (request, response) => {
+> server.js:1713:  const kickConnection =
+> server.js:1714:    platformConnectionFor(request, "kick");
+  server.js:1715:
+  server.js:1716:  const message =
+  server.js:1717:    repairMojibake(request.body?.message).slice(0, 500);
+> server.js:1718:  if (!message) return response.status(400).json({ ok: false, sent: false, error: "Enter a Kick message first." });
+> server.js:1719:  if (!kickConnection.connected || !kickConnection.accessToken) {
+> server.js:1720:    return response.status(401).json({ ok: false, sent: false, error: "Kick is not connected." });
+  server.js:1721:  }
+> server.js:1722:  if (!kickConnection.scopes.includes("chat:write")) {
+> server.js:1723:    return response.status(403).json({ ok: false, sent: false, error: "Kick connected without the chat:write permission. Reconnect Kick and approve Write to Chat feed." });
+  server.js:1724:  }
+  server.js:1725:
+  server.js:1726:  try {
+> server.js:1727:    const result = await readKickJson("https://api.kick.com/public/v1/chat", {
+  server.js:1728:      method: "POST",
+  server.js:1729:      headers: {
+> server.js:1730:        Authorization: `Bearer ${kickConnection.accessToken}`,
+  server.js:1731:        "Content-Type": "application/json",
+  server.js:1732:        Accept: "application/json",
+  server.js:1733:      },
+  server.js:1734:      body: JSON.stringify({ content: message, type: "user" }),
+  server.js:1735:    });
+> server.js:1736:    return response.json({ ok: true, sent: true, status: "Message sent to Kick.", data: result?.data || null });
+  server.js:1737:  } catch (error) {
+> server.js:1738:    const messageText = error instanceof Error ? error.message : "The Kick message could not be sent.";
+> server.js:1739:    console.error("Kick send error:", messageText);
+  server.js:1740:    return response.status(500).json({ ok: false, sent: false, error: messageText });
+  server.js:1741:  }
+  server.js:1742:});
+  server.js:1743:
+  server.js:1744:async function refreshTikTokAccessToken(tiktokAccount) {
+  server.js:2391:  socket.davabridgeUserId = session.userId;
+  server.js:2392:
+> server.js:2393:  const facebookConnection =
+> server.js:2394:    ensurePlatformConnections(session).facebook;
+  server.js:2395:
+> server.js:2396:  const facebookRuntime =
+> server.js:2397:    facebookRuntimeForSession(session);
+  server.js:2398:
+  server.js:2399:  const tiktokRuntime =
+  server.js:2400:    tiktokRuntimeForSession(session);
+  server.js:2401:
+  server.js:2402:  sendJson(socket, { type: "server_status", connected: true, status: "Connected to the DavaBridge server." });
+  server.js:2412:  }
+  server.js:2413:
+> server.js:2414:  if (facebookConnection.connected) {
+  server.js:2415:    sendJson(socket, {
+> server.js:2416:      type: "facebook_status",
+  server.js:2417:      connected: true,
+> server.js:2418:      live: Boolean(facebookRuntime.currentLiveId),
+> server.js:2419:      status: facebookRuntime.currentLiveId ? "Listening for Facebook Live comments" : `Facebook connected as ${facebookConnection.userName || "Facebook user"}.`,
+  server.js:2420:    });
+> server.js:2421:    startFacebookPolling(request.davabridgeSession.id, facebookConnection, facebookRuntimeFor(request));
+  server.js:2422:  }
+  server.js:2423:
+  server.js:2424:  socket.on("message", async (rawMessage) => {
+  server.js:2425:    try {
+  server.js:2426:      const command = JSON.parse(rawMessage.toString());
+  server.js:2438:        });
+  server.js:2439:      }
+> server.js:2440:      if (command.type === "refresh_facebook") {
+> server.js:2441:        await pollFacebookComments(session.id, facebookConnection, facebookRuntime);
+> server.js:2442:        return sendJson(socket, { type: "facebook_status", connected: facebookConnection.connected, live: Boolean(facebookRuntime.currentLiveId), status: facebookRuntime.currentLiveId ? "Listening for Facebook Live comments" : "Facebook Live check completed." });
+  server.js:2443:      }
+  server.js:2444:      if (command.type === "ping") return sendJson(socket, { type: "pong", timestamp: Date.now() });
+  server.js:2445:      sendJson(socket, { type: "server_error", message: "Unknown DavaBridge command." });
+  server.js:2446:    } catch (error) {
+  server.js:2447:      console.error("WebSocket message error:", error);
+  server.js:2475:server.listen(PORT, "0.0.0.0", () => {
+  server.js:2476:  console.log(`DavaBridge server is running on port ${PORT}`);
+> server.js:2477:  // Facebook polling starts per authenticated DavaBridge session.
+  server.js:2478:});
+  server.js:2479:
+  server.js:2480:
+  server.js:2481:
+  server.js:2482:
+
+
+
+
+=== SERVER ROUTES ===
+LINE 442: app.get("/api/session", (request, response) => {
+LINE 629: app.post("/api/stripe/create-checkout-session", async (request, response) => {
+LINE 683: app.get("/api/health", (request, response) => {
+LINE 698: app.get("/auth/facebook", (request, response) => {
+LINE 730: app.get("/auth/facebook/callback", async (request, response) => {
+LINE 821: app.get("/api/facebook/status", async (request, response) => {
+LINE 1084: app.get("/api/facebook/live-status", async (request, response) => {
+LINE 1130: app.get("/api/facebook/debug-live", async (request, response) => {
+LINE 1219: app.post("/api/facebook/disconnect", (request, response) => {
+LINE 1235: app.post("/api/facebook/send-message", async (request, response) => {
+LINE 1322: app.get("/auth/mixcloud", (request, response) => {
+LINE 1346: app.get("/auth/mixcloud/callback", async (request, response) => {
+LINE 1428: app.get("/api/mixcloud/status", async (request, response) => {
+LINE 1454: app.post("/api/mixcloud/disconnect", async (request, response) => {
+LINE 1521: app.get("/auth/kick", (request, response) => {
+LINE 1546: app.get("/auth/kick/callback", async (request, response) => {
+LINE 1619: app.get("/api/kick/status", async (request, response) => {
+LINE 1692: app.post("/api/kick/disconnect", async (request, response) => {
+LINE 1712: app.post("/api/kick/send-message", async (request, response) => {
+LINE 1849: app.get("/auth/tiktok", (request, response) => {
+LINE 1878: app.get("/auth/tiktok/callback", async (request, response) => {
+LINE 2011: app.get("/api/tiktok/status", async (request, response) => {
+LINE 2036: app.get(["/website", "/website.html"], (request, response, next) => {
+LINE 2040: app.post("/api/tiktok/disconnect", async (request, response) => {
+LINE 2458: app.get("/terms.html", (request, response, next) => {

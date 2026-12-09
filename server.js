@@ -608,7 +608,6 @@ app.post(
         messageId,
         eventType,
         eventVersion,
-        eventData,
       });
 
       return response.status(204).end();
@@ -2481,13 +2480,13 @@ async function connectTikTok(sessionId, socket, usernameValue, runtime) {
       data?.giftName
     ) || "TikTok gift";
 
-    console.log("DAVABRIDGE TIKTOK GIFT DEBUG:", {
-      giftId: data?.giftId,
-      giftName,
-      gift: data?.gift,
-      giftDetails: data?.giftDetails,
-      extendedGiftInfo: data?.extendedGiftInfo
-    });
+    if (process.env.NODE_ENV !== "production") {
+      console.log("DavaBridge TikTok gift received:", {
+        giftId: data?.giftId,
+        giftName,
+        count: Math.max(1, Number(data?.repeatCount ?? 1))
+      });
+    }
 
     sendJsonToSession(sessionId, {
       type: "tiktok_gift",
@@ -2668,6 +2667,7 @@ server.listen(PORT, "0.0.0.0", () => {
   console.log(`DavaBridge server is running on port ${PORT}`);
   // Facebook polling starts per authenticated DavaBridge session.
 });
+
 
 
 

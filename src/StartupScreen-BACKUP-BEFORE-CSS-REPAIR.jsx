@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 
 export default function StartupScreen({ onContinue, onSkipSetup }) {
   const [ready, setReady] = useState(false);
@@ -65,7 +65,7 @@ export default function StartupScreen({ onContinue, onSkipSetup }) {
           width: 100vw;
           height: 100vh;
           overflow: hidden;
-          background-image: url("/streambridge-welcome-new.png");
+          background-image: url("/davabridge-welcome-new.png");
           background-position: center center;
           background-repeat: no-repeat;
           background-size: contain;

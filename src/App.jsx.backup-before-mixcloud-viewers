@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import "./styles.css";
 import { detectDeviceLanguage, getSavedLanguage, saveLanguage, supportedLanguages, translate } from "./languages";
 import StartupScreen from "./StartupScreen";
@@ -150,18 +150,18 @@ function LiveChatScreen({ t, messages, onBack, messageText, setMessageText, onSe
 
 export default function App() {
   const [startupFinished, setStartupFinished] = useState(() =>
-    localStorage.getItem("streambridge_setup_complete") === "true" ||
-    sessionStorage.getItem("streambridge_setup_complete") === "true" ||
-    sessionStorage.getItem("streambridge_setup_in_progress") === "true" ||
+    localStorage.getItem("davabridge_setup_complete") === "true" ||
+    sessionStorage.getItem("davabridge_setup_complete") === "true" ||
+    sessionStorage.getItem("davabridge_setup_in_progress") === "true" ||
     window.location.hash.includes("access_token=")
   );
 
-  const [ageVerified, setAgeVerified] = useState(() => localStorage.getItem("streambridge_age_verified") === "true");
+  const [ageVerified, setAgeVerified] = useState(() => localStorage.getItem("davabridge_age_verified") === "true");
   const [ageAgreementChecked, setAgeAgreementChecked] = useState(false);
   const [safetyPage, setSafetyPage] = useState("");
   const [entryStarted, setEntryStarted] = useState(true);
-  const [appBackground, setAppBackground] = useState(() => localStorage.getItem("streambridge_app_background") || "");
-  const [setupComplete, setSetupComplete] = useState(() => sessionStorage.getItem("streambridge_setup_complete") === "true" || localStorage.getItem("streambridge_setup_complete") === "true");
+  const [appBackground, setAppBackground] = useState(() => localStorage.getItem("davabridge_app_background") || "");
+  const [setupComplete, setSetupComplete] = useState(() => sessionStorage.getItem("davabridge_setup_complete") === "true" || localStorage.getItem("davabridge_setup_complete") === "true");
   const [languageMode, setLanguageMode] = useState(() => localStorage.getItem("davabridge_language") || "auto");
   const [language, setLanguage] = useState(() => getSavedLanguage());
 
@@ -190,8 +190,8 @@ export default function App() {
       document.removeEventListener("visibilitychange", refreshLanguage);
     };
   }, []);
-  const [theme, setTheme] = useState(() => localStorage.getItem("streambridge_theme") || "dark"); const themeBackgrounds = { dark: "#0b1020", purple: "#210b35", blue: "#071d3d", fire: "#351009", green: "#06261a", light: "#eef2ff" }; const themeBackground = themeBackgrounds[theme] || themeBackgrounds.dark;
-  const themeAccents = { dark: "#7357ff", purple: "#a855f7", blue: "#2563eb", fire: "#f97316", green: "#22c55e", light: "#6366f1" }; const [accentColor, setAccentColor] = useState(() => localStorage.getItem("streambridge_accent") || themeAccents[localStorage.getItem("streambridge_theme") || "dark"]); const changeTheme = (value) => { setTheme(value); const colour = themeAccents[value] || "#7357ff"; setAccentColor(colour); localStorage.setItem("streambridge_theme", value); localStorage.setItem("streambridge_accent", colour); };
+  const [theme, setTheme] = useState(() => localStorage.getItem("davabridge_theme") || "dark"); const themeBackgrounds = { dark: "#0b1020", purple: "#210b35", blue: "#071d3d", fire: "#351009", green: "#06261a", light: "#eef2ff" }; const themeBackground = themeBackgrounds[theme] || themeBackgrounds.dark;
+  const themeAccents = { dark: "#7357ff", purple: "#a855f7", blue: "#2563eb", fire: "#f97316", green: "#22c55e", light: "#6366f1" }; const [accentColor, setAccentColor] = useState(() => localStorage.getItem("davabridge_accent") || themeAccents[localStorage.getItem("davabridge_theme") || "dark"]); const changeTheme = (value) => { setTheme(value); const colour = themeAccents[value] || "#7357ff"; setAccentColor(colour); localStorage.setItem("davabridge_theme", value); localStorage.setItem("davabridge_accent", colour); };
   const lightenHex = (hex, amount = 34) => { const value = String(hex || "#7357ff").replace("#", ""); if (!/^[0-9a-f]{6}$/i.test(value)) return "#8b73ff"; const n = parseInt(value, 16); const mix = (v) => Math.min(255, v + amount); return `#${[mix((n >> 16) & 255), mix((n >> 8) & 255), mix(n & 255)].map((v) => v.toString(16).padStart(2, "0")).join("")}`; };
   const lighterAccent = lightenHex(accentColor, 38);
   const themedButtonStyle = {
@@ -207,17 +207,17 @@ export default function App() {
     transition: "transform .15s ease, box-shadow .15s ease, filter .15s ease",
     WebkitTapHighlightColor: "transparent",
   };
-  const [largeText, setLargeText] = useState(() => localStorage.getItem("streambridge_large_text") === "true");
-  const [highContrast, setHighContrast] = useState(() => localStorage.getItem("streambridge_high_contrast") === "true");
+  const [largeText, setLargeText] = useState(() => localStorage.getItem("davabridge_large_text") === "true");
+  const [highContrast, setHighContrast] = useState(() => localStorage.getItem("davabridge_high_contrast") === "true");
   const themedPageBackground = highContrast ? "#000" : `radial-gradient(circle at 50% 5%, ${lighterAccent}55 0%, ${accentColor}33 30%, ${themeBackground} 72%)`;
-  const [announceMessages, setAnnounceMessages] = useState(() => localStorage.getItem("streambridge_announce_messages") === "true");
-  const [chatBackground, setChatBackground] = useState(() => localStorage.getItem("streambridge_chat_background") || "");
-  const [twitchMessageColor, setTwitchMessageColor] = useState(() => localStorage.getItem("streambridge_twitch_message_color") || "#9146ff");
-  const [youtubeMessageColor, setYoutubeMessageColor] = useState(() => localStorage.getItem("streambridge_youtube_message_color") || "#ff0033");
-  const [tiktokMessageColor, setTiktokMessageColor] = useState(() => localStorage.getItem("streambridge_tiktok_message_color") || "#25f4ee");
-  const [messageBackgroundColor, setMessageBackgroundColor] = useState(() => localStorage.getItem("streambridge_message_background_color") || "#171f3c");
-  const [messageTextColor, setMessageTextColor] = useState(() => localStorage.getItem("streambridge_message_text_color") || "#ffffff");
-  const onChatBackgroundChange = (event) => { const file = event.target.files?.[0]; if (!file) return; if (!file.type.startsWith("image/") || file.size > 4 * 1024 * 1024) { alert("Choose a PNG, JPG or WebP background under 4 MB."); event.target.value = ""; return; } const reader = new FileReader(); reader.onload = () => { const value = String(reader.result || ""); setChatBackground(value); try { localStorage.setItem("streambridge_chat_background", value); } catch { alert("Background is too large to save. Try a smaller image."); } }; reader.readAsDataURL(file); event.target.value = ""; };
+  const [announceMessages, setAnnounceMessages] = useState(() => localStorage.getItem("davabridge_announce_messages") === "true");
+  const [chatBackground, setChatBackground] = useState(() => localStorage.getItem("davabridge_chat_background") || "");
+  const [twitchMessageColor, setTwitchMessageColor] = useState(() => localStorage.getItem("davabridge_twitch_message_color") || "#9146ff");
+  const [youtubeMessageColor, setYoutubeMessageColor] = useState(() => localStorage.getItem("davabridge_youtube_message_color") || "#ff0033");
+  const [tiktokMessageColor, setTiktokMessageColor] = useState(() => localStorage.getItem("davabridge_tiktok_message_color") || "#25f4ee");
+  const [messageBackgroundColor, setMessageBackgroundColor] = useState(() => localStorage.getItem("davabridge_message_background_color") || "#171f3c");
+  const [messageTextColor, setMessageTextColor] = useState(() => localStorage.getItem("davabridge_message_text_color") || "#ffffff");
+  const onChatBackgroundChange = (event) => { const file = event.target.files?.[0]; if (!file) return; if (!file.type.startsWith("image/") || file.size > 4 * 1024 * 1024) { alert("Choose a PNG, JPG or WebP background under 4 MB."); event.target.value = ""; return; } const reader = new FileReader(); reader.onload = () => { const value = String(reader.result || ""); setChatBackground(value); try { localStorage.setItem("davabridge_chat_background", value); } catch { alert("Background is too large to save. Try a smaller image."); } }; reader.readAsDataURL(file); event.target.value = ""; };
   const onAppBackgroundChange = (event) => {
     const file = event.target.files?.[0];
     if (!file) return;
@@ -231,7 +231,7 @@ export default function App() {
       const value = String(reader.result || "");
       setAppBackground(value);
       try {
-        localStorage.setItem("streambridge_app_background", value);
+        localStorage.setItem("davabridge_app_background", value);
       } catch {
         alert("The app background is too large to save. Try a smaller image.");
       }
@@ -241,7 +241,7 @@ export default function App() {
   };
   const clearAppBackground = () => {
     setAppBackground("");
-    localStorage.removeItem("streambridge_app_background");
+    localStorage.removeItem("davabridge_app_background");
   };
 
   const [twitchConnected, setTwitchConnected] = useState(false); const [twitchStatus, setTwitchStatus] = useState("Not connected"); const [twitchUser, setTwitchUser] = useState(null); const [twitchViewers, setTwitchViewers] = useState(0);
@@ -331,7 +331,7 @@ const [youtubeViewers, setYoutubeViewers] = useState(0); const [facebookConnecte
 
       if (connected) {
         localStorage.setItem(
-          "streambridge_mixcloud_configured",
+          "davabridge_mixcloud_configured",
           "true"
         );
       }
@@ -370,7 +370,7 @@ const [youtubeViewers, setYoutubeViewers] = useState(0); const [facebookConnecte
       );
 
       if (connected) {
-        localStorage.setItem("streambridge_kick_configured", "true");
+        localStorage.setItem("davabridge_kick_configured", "true");
       }
     } catch (error) {
       setKickConnected(false);
@@ -530,15 +530,15 @@ if (data.type === "tiktok_gift") {
   }, []);
 
     const connectMixcloud = () => {
-    sessionStorage.setItem("streambridge_setup_in_progress", "true");
-    sessionStorage.removeItem("streambridge_setup_complete");
+    sessionStorage.setItem("davabridge_setup_in_progress", "true");
+    sessionStorage.removeItem("davabridge_setup_complete");
     window.location.href = "/auth/mixcloud";
   };
 
   const connectFacebook = () => {
     setFacebookStatus("Opening Facebook login...");
-    sessionStorage.setItem("streambridge_setup_in_progress", "true");
-    sessionStorage.removeItem("streambridge_setup_complete");
+    sessionStorage.setItem("davabridge_setup_in_progress", "true");
+    sessionStorage.removeItem("davabridge_setup_complete");
 
       window.location.href =
       window.location.hostname === "localhost"
@@ -598,7 +598,7 @@ if (data.type === "tiktok_gift") {
 
         if (connected) {
           localStorage.setItem(
-            "streambridge_facebook_configured",
+            "davabridge_facebook_configured",
             "true"
           );
 
@@ -644,12 +644,12 @@ if (data.type === "tiktok_gift") {
   }, []);
   const connectTikTok = () => { tiktokManualDisconnectRef.current = false; const username = tiktokUsername.trim().replace(/^@/, ""); if (!username) return setTiktokStatus("Enter a TikTok username first."); if (!tiktokSocketRef.current || tiktokSocketRef.current.readyState !== WebSocket.OPEN) return setTiktokStatus("TikTok server is not ready. Try again in a moment."); localStorage.setItem("tiktok_username", username); setTiktokUsername(username); setTiktokStatus(`Connecting to @${username}...`); tiktokSocketRef.current.send(JSON.stringify({ type: "connect_tiktok", username })); };
   const disconnectTikTok = () => { tiktokManualDisconnectRef.current = true; clearTimeout(tiktokReconnectTimerRef.current); if (tiktokSocketRef.current?.readyState === WebSocket.OPEN) tiktokSocketRef.current.send(JSON.stringify({ type: "disconnect_tiktok" })); setTiktokConnected(false); setTiktokStatus("Not connected"); };
-  const connectTwitch = () => { sessionStorage.setItem("streambridge_setup_in_progress", "true"); sessionStorage.removeItem("streambridge_setup_complete"); sessionStorage.removeItem("youtube_oauth_pending"); const redirectUri = window.location.origin + "/"; window.location.href = "https://id.twitch.tv/oauth2/authorize" + "?response_type=token" + `&client_id=${TWITCH_CLIENT_ID}` + `&redirect_uri=${encodeURIComponent(redirectUri)}` + "&scope=user%3Aread%3Achat+user%3Awrite%3Achat&force_verify=true"; };
-  const connectYouTube = () => { sessionStorage.setItem("streambridge_setup_in_progress", "true"); sessionStorage.removeItem("streambridge_setup_complete"); const state = crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`; sessionStorage.setItem("youtube_oauth_pending", "true"); sessionStorage.setItem("youtube_oauth_state", state); const params = new URLSearchParams({ client_id: YOUTUBE_CLIENT_ID, redirect_uri: getYouTubeRedirectUri(), response_type: "token", scope: YOUTUBE_SCOPE, include_granted_scopes: "true", state, prompt: "consent" }); window.location.href = `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`; };
+  const connectTwitch = () => { sessionStorage.setItem("davabridge_setup_in_progress", "true"); sessionStorage.removeItem("davabridge_setup_complete"); sessionStorage.removeItem("youtube_oauth_pending"); const redirectUri = window.location.origin + "/"; window.location.href = "https://id.twitch.tv/oauth2/authorize" + "?response_type=token" + `&client_id=${TWITCH_CLIENT_ID}` + `&redirect_uri=${encodeURIComponent(redirectUri)}` + "&scope=user%3Aread%3Achat+user%3Awrite%3Achat&force_verify=true"; };
+  const connectYouTube = () => { sessionStorage.setItem("davabridge_setup_in_progress", "true"); sessionStorage.removeItem("davabridge_setup_complete"); const state = crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`; sessionStorage.setItem("youtube_oauth_pending", "true"); sessionStorage.setItem("youtube_oauth_state", state); const params = new URLSearchParams({ client_id: YOUTUBE_CLIENT_ID, redirect_uri: getYouTubeRedirectUri(), response_type: "token", scope: YOUTUBE_SCOPE, include_granted_scopes: "true", state, prompt: "consent" }); window.location.href = `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`; };
   const disconnectYouTube = () => { sessionStorage.removeItem("youtube_access_token"); sessionStorage.removeItem("youtube_oauth_pending"); sessionStorage.removeItem("youtube_oauth_state"); setYoutubeConnected(false); setYoutubeLiveChatId(""); setYoutubeStatus("Not connected"); clearTimeout(youtubePollTimerRef.current); };
   const chooseChannel = () => { try { const saved = saveTwitchChannel(twitchChannel); setTwitchChannel(saved); setActiveChannel(saved); setMessages([]); setTwitchStatus(`Channel saved: ${saved}. Connecting...`); } catch (error) { setTwitchStatus(error.message); } };
 
-  useEffect(() => { const hash = new URLSearchParams(window.location.hash.substring(1)); const token = hash.get("access_token"); const error = hash.get("error"); if (!token && !error) return; const youtubePending = sessionStorage.getItem("youtube_oauth_pending") === "true"; if (youtubePending) { const expectedState = sessionStorage.getItem("youtube_oauth_state"); const returnedState = hash.get("state"); sessionStorage.removeItem("youtube_oauth_pending"); sessionStorage.removeItem("youtube_oauth_state"); if (error) setYoutubeStatus(`YouTube connection failed: ${error}`); else if (!expectedState || returnedState !== expectedState) setYoutubeStatus("YouTube connection stopped because the security check failed."); else { sessionStorage.setItem("youtube_access_token", token); localStorage.setItem("streambridge_youtube_configured", "true"); sessionStorage.setItem("streambridge_setup_in_progress", "true"); setStartupFinished(true); setShowLiveChat(false); setYoutubeConnected(true); setYoutubeStatus("YouTube connected. Looking for an active live broadcast..."); } } else if (token) { sessionStorage.setItem("twitch_access_token", token); localStorage.setItem("streambridge_twitch_configured", "true"); sessionStorage.setItem("streambridge_setup_in_progress", "true"); setStartupFinished(true); setShowLiveChat(false); } window.history.replaceState({}, document.title, window.location.pathname); }, []);
+  useEffect(() => { const hash = new URLSearchParams(window.location.hash.substring(1)); const token = hash.get("access_token"); const error = hash.get("error"); if (!token && !error) return; const youtubePending = sessionStorage.getItem("youtube_oauth_pending") === "true"; if (youtubePending) { const expectedState = sessionStorage.getItem("youtube_oauth_state"); const returnedState = hash.get("state"); sessionStorage.removeItem("youtube_oauth_pending"); sessionStorage.removeItem("youtube_oauth_state"); if (error) setYoutubeStatus(`YouTube connection failed: ${error}`); else if (!expectedState || returnedState !== expectedState) setYoutubeStatus("YouTube connection stopped because the security check failed."); else { sessionStorage.setItem("youtube_access_token", token); localStorage.setItem("davabridge_youtube_configured", "true"); sessionStorage.setItem("davabridge_setup_in_progress", "true"); setStartupFinished(true); setShowLiveChat(false); setYoutubeConnected(true); setYoutubeStatus("YouTube connected. Looking for an active live broadcast..."); } } else if (token) { sessionStorage.setItem("twitch_access_token", token); localStorage.setItem("davabridge_twitch_configured", "true"); sessionStorage.setItem("davabridge_setup_in_progress", "true"); setStartupFinished(true); setShowLiveChat(false); } window.history.replaceState({}, document.title, window.location.pathname); }, []);
 
   useEffect(() => {
     const savedToken = sessionStorage.getItem("twitch_access_token");
@@ -1168,7 +1168,7 @@ const sendTwitchMessage = async (textOverride) => { const text = (textOverride ?
     }
   };
 
-  const enabled = useMemo(() => platforms.filter((p) => p.enabled), [platforms]); const ready = enabled.length > 0 && enabled.every((p) => p.key.trim().length > 5); const update = (id, patch) => setPlatforms((items) => items.map((p) => p.id === id ? { ...p, ...patch } : p)); const finishSetup = () => { localStorage.setItem("streambridge_setup_complete", "true"); sessionStorage.setItem("streambridge_setup_complete", "true"); sessionStorage.removeItem("streambridge_setup_in_progress"); setSetupComplete(true); };
+  const enabled = useMemo(() => platforms.filter((p) => p.enabled), [platforms]); const ready = enabled.length > 0 && enabled.every((p) => p.key.trim().length > 5); const update = (id, patch) => setPlatforms((items) => items.map((p) => p.id === id ? { ...p, ...patch } : p)); const finishSetup = () => { localStorage.setItem("davabridge_setup_complete", "true"); sessionStorage.setItem("davabridge_setup_complete", "true"); sessionStorage.removeItem("davabridge_setup_in_progress"); setSetupComplete(true); };
   const canSend = Boolean(chatInput.trim()) && (
     (sendTarget === "twitch" && twitchConnected && activeChannel) ||
     (sendTarget === "youtube" && youtubeConnected && youtubeLiveChatId) ||
@@ -1222,7 +1222,7 @@ const sendTwitchMessage = async (textOverride) => { const text = (textOverride ?
     );
   }
   if (!startupFinished) {
-    return <StartupScreen onContinue={() => setStartupFinished(true)} onSkipSetup={() => { localStorage.setItem("streambridge_setup_complete", "true"); sessionStorage.setItem("streambridge_setup_complete", "true"); sessionStorage.removeItem("streambridge_setup_in_progress"); setStartupFinished(true); setSetupComplete(true); }} />;
+    return <StartupScreen onContinue={() => setStartupFinished(true)} onSkipSetup={() => { localStorage.setItem("davabridge_setup_complete", "true"); sessionStorage.setItem("davabridge_setup_complete", "true"); sessionStorage.removeItem("davabridge_setup_in_progress"); setStartupFinished(true); setSetupComplete(true); }} />;
   }
 
   if (!ageVerified) return (
@@ -1238,7 +1238,7 @@ const sendTwitchMessage = async (textOverride) => { const text = (textOverride ?
           <span>I confirm that I am 18 or over. I understand that DavaBridge is an 18+ service only, and I agree to the Terms of Use and Privacy Notice.</span>
         </label>
         <p style={{ color: "#94a3b8", lineHeight: 1.5, margin: "0 auto 14px", maxWidth: 440, fontSize: ".82rem" }}>By continuing, you confirm that you meet the 18+ age requirement.</p>
-        <button type="button" disabled={!ageAgreementChecked} onClick={() => { if (!ageAgreementChecked) return; localStorage.setItem("streambridge_age_verified", "true"); setAgeVerified(true); }} style={{ width: "100%", border: 0, borderRadius: 14, padding: "16px 18px", color: "white", fontSize: "1rem", fontWeight: 900, cursor: ageAgreementChecked ? "pointer" : "not-allowed", background: ageAgreementChecked ? "linear-gradient(135deg, #7c3aed, #2563eb)" : "#475569", opacity: ageAgreementChecked ? 1 : 0.6, boxShadow: ageAgreementChecked ? "0 10px 30px rgba(124,58,237,.35)" : "none" }}>I am 18 or over</button>
+        <button type="button" disabled={!ageAgreementChecked} onClick={() => { if (!ageAgreementChecked) return; localStorage.setItem("davabridge_age_verified", "true"); setAgeVerified(true); }} style={{ width: "100%", border: 0, borderRadius: 14, padding: "16px 18px", color: "white", fontSize: "1rem", fontWeight: 900, cursor: ageAgreementChecked ? "pointer" : "not-allowed", background: ageAgreementChecked ? "linear-gradient(135deg, #7c3aed, #2563eb)" : "#475569", opacity: ageAgreementChecked ? 1 : 0.6, boxShadow: ageAgreementChecked ? "0 10px 30px rgba(124,58,237,.35)" : "none" }}>I am 18 or over</button>
         <button type="button" onClick={() => { window.location.href = "about:blank"; }} style={{ width: "100%", marginTop: 11, borderRadius: 14, padding: "14px 18px", color: "#cbd5e1", fontSize: ".95rem", fontWeight: 700, cursor: "pointer", background: "rgba(255,255,255,.04)", border: "1px solid rgba(148,163,184,.25)" }}>I am under 18</button>
         <div style={{ height: 1, background: "rgba(148,163,184,.15)", margin: "26px 0 20px" }} />
         <p style={{ color: "#64748b", fontSize: ".78rem", lineHeight: 1.5, margin: "0 0 16px" }}>Your 18+ confirmation is remembered on this device.</p>
@@ -1255,9 +1255,9 @@ const sendTwitchMessage = async (textOverride) => { const text = (textOverride ?
     const youtubeAuthorised = Boolean(sessionStorage.getItem("youtube_access_token"));
 
     const completeSetup = (openChat = true) => {
-      localStorage.setItem("streambridge_setup_complete", "true");
-      sessionStorage.setItem("streambridge_setup_complete", "true");
-      sessionStorage.removeItem("streambridge_setup_in_progress");
+      localStorage.setItem("davabridge_setup_complete", "true");
+      sessionStorage.setItem("davabridge_setup_complete", "true");
+      sessionStorage.removeItem("davabridge_setup_in_progress");
       setSetupComplete(true);
       setShowLiveChat(openChat);
     };
@@ -1425,14 +1425,14 @@ const connectAll = () => {
     const youtubeToken = sessionStorage.getItem("youtube_access_token");
     const savedTikTokUsername = localStorage.getItem("tiktok_username") || "";
 const facebookConfigured =
-  localStorage.getItem("streambridge_facebook_configured") === "true" ||
+  localStorage.getItem("davabridge_facebook_configured") === "true" ||
   facebookConnected;
     const twitchConfigured =
-      localStorage.getItem("streambridge_twitch_configured") === "true" ||
+      localStorage.getItem("davabridge_twitch_configured") === "true" ||
       Boolean(twitchToken) ||
       Boolean(activeChannel);
     const youtubeConfigured =
-      localStorage.getItem("streambridge_youtube_configured") === "true" ||
+      localStorage.getItem("davabridge_youtube_configured") === "true" ||
       Boolean(youtubeToken);
 
     if (twitchToken && activeChannel) {
@@ -1465,7 +1465,7 @@ if (facebookConfigured) {
       setFacebookPages(pages);
 
       if (connected) {
-        localStorage.setItem("streambridge_facebook_configured", "true");
+        localStorage.setItem("davabridge_facebook_configured", "true");
         setFacebookStatus("Facebook connected");
       } else {
         setFacebookStatus(data.error || "Facebook needs reconnecting");
@@ -1510,9 +1510,9 @@ if (facebookConfigured) {
     // Use the live indicators below to see when each platform is ready.
   };
   const openConnections = () => {
-    localStorage.removeItem("streambridge_setup_complete");
-    sessionStorage.removeItem("streambridge_setup_complete");
-    sessionStorage.setItem("streambridge_setup_in_progress", "true");
+    localStorage.removeItem("davabridge_setup_complete");
+    sessionStorage.removeItem("davabridge_setup_complete");
+    sessionStorage.setItem("davabridge_setup_in_progress", "true");
     setSetupComplete(false);
     setShowLiveChat(false);
   };
@@ -1621,7 +1621,7 @@ const homeCard = {
                 </select>
               </label>
               <label><b>Pick your colour </b>
-                <input type="color" value={accentColor} onChange={(event) => { setAccentColor(event.target.value); localStorage.setItem("streambridge_accent", event.target.value); }} />
+                <input type="color" value={accentColor} onChange={(event) => { setAccentColor(event.target.value); localStorage.setItem("davabridge_accent", event.target.value); }} />
               </label>
               <label style={{ ...themedButtonStyle, display: "inline-block" }}>
                 Add app background
@@ -1632,19 +1632,19 @@ const homeCard = {
 
             <fieldset style={{ borderRadius: 14, border: `1px solid ${accentColor}66`, padding: 16 }}>
               <legend><b>Accessibility</b></legend>
-              <label><input type="checkbox" checked={largeText} onChange={(event) => { setLargeText(event.target.checked); localStorage.setItem("streambridge_large_text", String(event.target.checked)); }} /> Large text</label><br />
-              <label><input type="checkbox" checked={highContrast} onChange={(event) => { setHighContrast(event.target.checked); localStorage.setItem("streambridge_high_contrast", String(event.target.checked)); }} /> High contrast</label><br />
-              <label><input type="checkbox" checked={announceMessages} onChange={(event) => { setAnnounceMessages(event.target.checked); localStorage.setItem("streambridge_announce_messages", String(event.target.checked)); }} /> Read new chat messages aloud</label>
+              <label><input type="checkbox" checked={largeText} onChange={(event) => { setLargeText(event.target.checked); localStorage.setItem("davabridge_large_text", String(event.target.checked)); }} /> Large text</label><br />
+              <label><input type="checkbox" checked={highContrast} onChange={(event) => { setHighContrast(event.target.checked); localStorage.setItem("davabridge_high_contrast", String(event.target.checked)); }} /> High contrast</label><br />
+              <label><input type="checkbox" checked={announceMessages} onChange={(event) => { setAnnounceMessages(event.target.checked); localStorage.setItem("davabridge_announce_messages", String(event.target.checked)); }} /> Read new chat messages aloud</label>
             </fieldset>
 
             <fieldset style={{ borderRadius: 14, border: `1px solid ${accentColor}66`, padding: 16 }}>
               <legend><b>Chat colours</b></legend>
               <div style={{ display: "flex", gap: 16, flexWrap: "wrap", alignItems: "center" }}>
-                <label>Twitch <input type="color" value={twitchMessageColor} onChange={(event) => { setTwitchMessageColor(event.target.value); localStorage.setItem("streambridge_twitch_message_color", event.target.value); }} /></label>
-                <label>YouTube <input type="color" value={youtubeMessageColor} onChange={(event) => { setYoutubeMessageColor(event.target.value); localStorage.setItem("streambridge_youtube_message_color", event.target.value); }} /></label>
-                <label>TikTok <input type="color" value={tiktokMessageColor} onChange={(event) => { setTiktokMessageColor(event.target.value); localStorage.setItem("streambridge_tiktok_message_color", event.target.value); }} /></label>
-                <label>Message box <input type="color" value={messageBackgroundColor} onChange={(event) => { setMessageBackgroundColor(event.target.value); localStorage.setItem("streambridge_message_background_color", event.target.value); }} /></label>
-                <label>Message text <input type="color" value={messageTextColor} onChange={(event) => { setMessageTextColor(event.target.value); localStorage.setItem("streambridge_message_text_color", event.target.value); }} /></label>
+                <label>Twitch <input type="color" value={twitchMessageColor} onChange={(event) => { setTwitchMessageColor(event.target.value); localStorage.setItem("davabridge_twitch_message_color", event.target.value); }} /></label>
+                <label>YouTube <input type="color" value={youtubeMessageColor} onChange={(event) => { setYoutubeMessageColor(event.target.value); localStorage.setItem("davabridge_youtube_message_color", event.target.value); }} /></label>
+                <label>TikTok <input type="color" value={tiktokMessageColor} onChange={(event) => { setTiktokMessageColor(event.target.value); localStorage.setItem("davabridge_tiktok_message_color", event.target.value); }} /></label>
+                <label>Message box <input type="color" value={messageBackgroundColor} onChange={(event) => { setMessageBackgroundColor(event.target.value); localStorage.setItem("davabridge_message_background_color", event.target.value); }} /></label>
+                <label>Message text <input type="color" value={messageTextColor} onChange={(event) => { setMessageTextColor(event.target.value); localStorage.setItem("davabridge_message_text_color", event.target.value); }} /></label>
               </div>
             </fieldset>
 
