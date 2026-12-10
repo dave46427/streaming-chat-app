@@ -566,6 +566,7 @@ function LiveChatScreen({ t, messages, onBack, messageText, setMessageText, onSe
               ? "davabridge-live-brand-alarm"
               : "davabridge-live-brand-healthy"
           }`}
+          data-all-connected={allPlatformsConnected ? "true" : "false"}
           style={{
             "--live-status-colour": liveStatusColour
           }}
@@ -579,15 +580,13 @@ function LiveChatScreen({ t, messages, onBack, messageText, setMessageText, onSe
                 : "DavaBridge live-chat connections are incomplete"
           }
         >
-          <img
-            src="/davabridge-icon.png"
-            alt=""
-            className="davabridge-live-logo"
-          />
           <span
             className="davabridge-live-title"
-            style={{
-              color: allPlatformsConnected ? "#39ff88" : "#ff3b3b",
+              style={{
+                fontSize: "clamp(30px, 3vw, 42px)",
+                lineHeight: 1.1,
+                textAlign: "center",
+                color: allPlatformsConnected ? "#39ff88" : "#ff3b3b",
 
               fontWeight: 900,
               letterSpacing: "1.5px",
@@ -820,7 +819,7 @@ function LiveChatScreen({ t, messages, onBack, messageText, setMessageText, onSe
           </div>
 
         </div>
-        <div id="chat-messages" role="log" aria-live="polite" aria-relevant="additions" aria-label="Combined live chat messages" tabIndex="0" style={{ flex: 1, overflowY: "auto", padding: "clamp(8px, 1.5vw, 12px)", minHeight: 0, position: "relative", zIndex: 2, background: giftAlert ? "transparent" : (chatBackground ? `linear-gradient(rgba(11,16,32,.55), rgba(11,16,32,.55)), url(${chatBackground}) center / contain no-repeat` : "#111831") }}>
+        <div id="chat-messages" role="log" aria-live="polite" aria-relevant="additions" aria-label="Combined live chat messages" tabIndex="0" style={{ flex: 1, overflowY: "auto", padding: "clamp(8px, 1.5vw, 12px)", minHeight: 0, position: "relative", zIndex: 2, background: giftAlert ? "transparent" : (chatBackground ? `linear-gradient(rgba(11,16,32,.55), rgba(11,16,32,.55)), url(${chatBackground}) center / clamp(320px, 55vw, 760px) auto no-repeat` : "#111831") }}>
           {messages.length === 0 ? <div style={{ color: "#aeb8d4", textAlign: "center", marginTop: 40 }}>{lt("waitingForMessages")}</div> : messages.map((msg, index) => (
             <div key={msg.id ?? index} style={{ padding: "8px 11px", marginBottom: 7, background: chatBackground ? `${messageBackgroundColor}D9` : messageBackgroundColor, color: messageTextColor, borderRadius: 10, backdropFilter: chatBackground ? "blur(2px)" : "none", borderLeft: `4px solid ${msg.platform === "YouTube" ? youtubeMessageColor : msg.platform === "TikTok" ? tiktokMessageColor : twitchMessageColor}` }}>
               <div style={{ fontSize: ".76rem", color: "#aeb8d4", marginBottom: 4 }}>{msg.platform ?? "Chat"} {"\u2022"} <strong style={{ color: messageTextColor }}>{msg.username ?? "Viewer"}</strong></div>
@@ -3422,6 +3421,12 @@ const homeCard = {
     </main>
   );
 }
+
+
+
+
+
+
 
 
 
