@@ -1288,7 +1288,7 @@ app.get("/api/facebook/live-status", async (request, response) => {
     return response.status(429).json({
       ok: false,
       connected: true,
-      live: Boolean(facebookRuntime.currentLiveId),
+      live: Boolean(runtime.currentLiveId),
       rateLimited: true,
       retryAfter: new Date(runtime.rateLimitedUntil).toISOString(),
       error: facebookCooldownMessage(runtime),
@@ -2606,7 +2606,7 @@ websocketServer.on("connection", (socket, request) => {
     sendJson(socket, {
       type: "facebook_status",
       connected: true,
-      live: Boolean(facebookRuntime.currentLiveId),
+      live: Boolean(runtime.currentLiveId),
       status: facebookRuntime.currentLiveId ? "Listening for Facebook Live comments" : `Facebook connected as ${facebookConnection.userName || "Facebook user"}.`,
     });
     startFacebookPolling(request.davabridgeSession.id, facebookConnection, facebookRuntimeFor(request));
@@ -2630,7 +2630,7 @@ websocketServer.on("connection", (socket, request) => {
       }
       if (command.type === "refresh_facebook") {
         await pollFacebookComments(session.id, facebookConnection, facebookRuntime);
-        return sendJson(socket, { type: "facebook_status", connected: facebookConnection.connected, live: Boolean(facebookRuntime.currentLiveId), status: facebookRuntime.currentLiveId ? "Listening for Facebook Live comments" : "Facebook Live check completed." });
+        return sendJson(socket, { type: "facebook_status", connected: facebookConnection.connected, live: Boolean(runtime.currentLiveId), status: facebookRuntime.currentLiveId ? "Listening for Facebook Live comments" : "Facebook Live check completed." });
       }
       if (command.type === "ping") return sendJson(socket, { type: "pong", timestamp: Date.now() });
       sendJson(socket, { type: "server_error", message: "Unknown DavaBridge command." });
@@ -2667,6 +2667,7 @@ server.listen(PORT, "0.0.0.0", () => {
   console.log(`DavaBridge server is running on port ${PORT}`);
   // Facebook polling starts per authenticated DavaBridge session.
 });
+
 
 
 
