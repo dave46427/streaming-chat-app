@@ -714,7 +714,7 @@ function LiveChatScreen({ t, messages, onBack, messageText, setMessageText, onSe
         }
       `}</style>
 
-      <section style={{ position: "relative", background: "linear-gradient(145deg, #182244 0%, #111831 48%, #090e1d 100%)", border: "3px solid #344264", borderTopColor: "#7182ad", borderLeftColor: "#56698f", borderRightColor: "#11172a", borderBottomColor: "#080c16", borderRadius: 20, height: "calc(100dvh - 110px)", minHeight: 0, maxHeight: "calc(100dvh - 110px)", display: "flex", flexDirection: "column", overflow: "hidden", boxShadow: "inset 0 2px 0 rgba(255,255,255,.14), inset 0 -8px 18px rgba(0,0,0,.35), 0 12px 0 #050811, 0 22px 38px rgba(0,0,0,.62)" }}>
+      <section className="davabridge-chat-panel" style={{ position: "relative", background: "linear-gradient(145deg, #182244 0%, #111831 48%, #090e1d 100%)", border: "3px solid #344264", borderTopColor: "#7182ad", borderLeftColor: "#56698f", borderRightColor: "#11172a", borderBottomColor: "#080c16", borderRadius: 20, height: "calc(100dvh - 110px)", minHeight: 0, maxHeight: "calc(100dvh - 110px)", display: "flex", flexDirection: "column", overflow: "hidden", boxShadow: "inset 0 2px 0 rgba(255,255,255,.14), inset 0 -8px 18px rgba(0,0,0,.35), 0 12px 0 #050811, 0 22px 38px rgba(0,0,0,.62)" }}>
         {giftAlert && (
           <div
             className="davabridge-gift-alert"
@@ -3421,6 +3421,7 @@ const homeCard = {
     </main>
   );
 }
+
 
 
 
