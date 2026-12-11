@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import "./styles.css";
 import { detectDeviceLanguage, getSavedLanguage, saveLanguage, supportedLanguages, translate } from "./languages";
 import StartupScreen from "./StartupScreen";
@@ -601,40 +601,7 @@ function LiveChatScreen({ t, messages, onBack, messageText, setMessageText, onSe
           </span>
         </div>
 
-        <div className="davabridge-live-actions">
-          {import.meta.env.DEV && (
-            <button
-              type="button"
-              onClick={onOfflineTestMessage}
-              style={{
-                ...liveButtonStyle,
-                background: "linear-gradient(180deg, #0ea5e9 0%, #0369a1 100%)"
-              }}
-              title="Offline test message"
-            >
-              TEST MESSAGE
-            </button>
-          )}
-
-          {import.meta.env.DEV && (
-            <button
-              type="button"
-              onClick={cycleTestConnections}
-              style={{
-                ...liveButtonStyle,
-                background:
-                  testConnectionStep === null
-                    ? "linear-gradient(180deg, #475569 0%, #1e293b 100%)"
-                    : "linear-gradient(180deg, #f59e0b 0%, #b45309 100%)"
-              }}
-              title="Cycle simulated connection states"
-            >
-              {testConnectionStep === null
-                ? "TEST CONNECTIONS"
-                : `TEST: ${testConnectionStates[testConnectionStep].name}`}
-            </button>
-          )}
-<label
+        <div className="davabridge-live-actions"><label
             style={{
               ...liveButtonStyle,
               background: accentColor,
@@ -760,7 +727,7 @@ function LiveChatScreen({ t, messages, onBack, messageText, setMessageText, onSe
                       lineHeight: 1
                     }}
                   >
-                    ðŸŽ
+                    🎁
                   </div>
                 )}
               </div>
@@ -778,7 +745,7 @@ function LiveChatScreen({ t, messages, onBack, messageText, setMessageText, onSe
               >
                 <div style={{ fontSize: "clamp(1.5rem, 6vw, 3rem)", fontWeight: 1000 }}>
                   {giftAlert.giftName}
-                  {giftAlert.count > 1 ? ` Ã—${giftAlert.count}` : ""}
+                  {giftAlert.count > 1 ? ` ×${giftAlert.count}` : ""}
                 </div>
 
                 <div style={{ marginTop: 6, color: "#e9d5ff", fontSize: "clamp(1rem, 3vw, 1.35rem)", fontWeight: 900 }}>
@@ -3044,10 +3011,10 @@ const homeCard = {
 <section style={{ marginBottom: 22, padding: "22px", borderRadius: 20, textAlign: "center", border: `1px solid ${lighterAccent}88`, background: "rgba(124,58,237,.12)" }}>
           <div style={{ color: lighterAccent, fontWeight: 900 }}>DAVABRIDGE PRO</div>
           <h2>Unlock DavaBridge Pro</h2>
-          <p style={{ fontSize: "1.25rem", fontWeight: 900 }}>Â£4.99 / month</p>
+          <p style={{ fontSize: "1.25rem", fontWeight: 900 }}>£4.99 / month</p>
           <p>Upgrade to DavaBridge Pro and unlock premium DavaBridge features.</p>
           <button type="button" onClick={startProCheckout} style={{ ...themedButtonStyle, width: "100%", maxWidth: 360 }}>
-            UPGRADE TO PRO - Â£4.99/MONTH
+            UPGRADE TO PRO - £4.99/MONTH
           </button>
         </section>
         <details style={{ border: "1px solid rgba(148,163,184,.22)", borderRadius: 18, background: "rgba(15,23,42,.66)", overflow: "hidden" }}>
@@ -3421,6 +3388,7 @@ const homeCard = {
     </main>
   );
 }
+
 
 
 
