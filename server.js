@@ -2497,9 +2497,7 @@ app.post("/api/tiktok/disconnect", async (request, response) => {
   });
 });
 
-app.get("/.well-known/tiktok-developers-site-verification.txt", (request, response) => {
-  response.type("text/plain").send("tiktok-developers-site-verification=lvbli9u1UDDT61bRpIZpASClkNG4kau9");
-});
+app.get("/tiktokYWbbbcfbUKIVV9cfXgy3jIfYcYiO790t.txt", (request, response) => { response.type("text/plain").send("tiktok-developers-site-verification=YWbbbcfbUKIVV9cfXgy3jIfYcYiO790t"); });
 app.use(express.static(DIST_FOLDER));
 
 const websocketServer = new WebSocketServer({
@@ -2900,6 +2898,7 @@ server.listen(PORT, "0.0.0.0", () => {
   console.log(`DavaBridge server is running on port ${PORT}`);
   // Facebook polling starts per authenticated DavaBridge session.
 });
+
 
 
 
