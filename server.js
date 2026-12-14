@@ -1,4 +1,4 @@
-﻿import "dotenv/config";
+import "dotenv/config";
 import express from "express";
 import Stripe from "stripe";
 import { createServer } from "node:http";
@@ -23,6 +23,35 @@ if (
   throw new Error(
     "DAVABRIDGE_SESSION_SECRET must be at least 32 characters in production."
   );
+}
+
+const DAVABRIDGE_PASSWORD_HASH = String(
+  process.env.DAVABRIDGE_PASSWORD_HASH || ""
+).trim();
+
+const DAVABRIDGE_PASSWORD_SALT = String(
+  process.env.DAVABRIDGE_PASSWORD_SALT || ""
+).trim();
+
+function hashDavaBridgePassword(password, salt) {
+  return crypto.scryptSync(
+    String(password || ""),
+    String(salt || ""),
+    64
+  ).toString("hex");
+}
+
+function verifyDavaBridgePassword(password) {
+  if (!DAVABRIDGE_PASSWORD_HASH || !DAVABRIDGE_PASSWORD_SALT) {
+    return false;
+  }
+
+  const candidateHash = hashDavaBridgePassword(
+    password,
+    DAVABRIDGE_PASSWORD_SALT
+  );
+
+  return safeEqualText(candidateHash, DAVABRIDGE_PASSWORD_HASH);
 }
 
 const activeUserSessions = new Map();
@@ -107,6 +136,7 @@ function createUserSession() {
     createdAt: now,
     lastSeenAt: now,
     expiresAt: now + DAVABRIDGE_SESSION_MAX_AGE_MS,
+    authenticated: false,
     platformConnections: {
       twitch: null,
       youtube: null,
@@ -175,6 +205,7 @@ function createEmptyKickConnection() {
     userName: "",
     connectedAt: "",
     scopes: [],
+    subscriptionId: "",
     error: ""
   };
 }
@@ -610,6 +641,32 @@ app.post(
         eventVersion,
       });
 
+      if (eventType === "chat.message.sent") {
+        const session = findSessionByKickUserId(
+          eventData?.broadcaster?.user_id
+        );
+
+        if (session) {
+          const text = repairMojibake(eventData?.content || "").slice(0, 500);
+          const username = safeUsername(
+            eventData?.sender?.username,
+            "Kick viewer"
+          );
+
+          if (text) {
+            sendJsonToSession(session.id, {
+              type: "chat_message",
+              message: {
+                id: `kick-${eventData?.message_id || messageId}`,
+                platform: "Kick",
+                username,
+                text,
+              },
+            });
+          }
+        }
+      }
+
       return response.status(204).end();
     } catch (error) {
       const message =
@@ -629,6 +686,80 @@ app.post(
 
 app.use(express.json({ limit: "100kb" }));
 app.use(requireDavaBridgeSession);
+
+app.get("/api/auth/status", (request, response) => {
+  response.json({
+    ok: true,
+    configured: Boolean(
+      DAVABRIDGE_PASSWORD_HASH &&
+      DAVABRIDGE_PASSWORD_SALT
+    ),
+    authenticated: Boolean(
+      request.davabridgeSession.authenticated
+    )
+  });
+});
+
+app.post("/api/auth/login", (request, response) => {
+  const session = request.davabridgeSession;
+  const now = Date.now();
+
+  if (!DAVABRIDGE_PASSWORD_HASH || !DAVABRIDGE_PASSWORD_SALT) {
+    return response.status(503).json({
+      ok: false,
+      error: "DavaBridge password protection is not configured."
+    });
+  }
+
+  if (Number(session.loginLockedUntil || 0) > now) {
+    return response.status(429).json({
+      ok: false,
+      error: "Too many attempts. Please wait five minutes."
+    });
+  }
+
+  const password = String(request.body?.password || "");
+
+  if (!password || password.length > 200) {
+    return response.status(400).json({
+      ok: false,
+      error: "Enter the DavaBridge password."
+    });
+  }
+
+  if (!verifyDavaBridgePassword(password)) {
+    session.failedLoginAttempts =
+      Number(session.failedLoginAttempts || 0) + 1;
+
+    if (session.failedLoginAttempts >= 5) {
+      session.failedLoginAttempts = 0;
+      session.loginLockedUntil = now + 5 * 60 * 1000;
+    }
+
+    return response.status(401).json({
+      ok: false,
+      error: "Incorrect DavaBridge password."
+    });
+  }
+
+  session.authenticated = true;
+  session.failedLoginAttempts = 0;
+  session.loginLockedUntil = 0;
+
+  return response.json({
+    ok: true,
+    authenticated: true
+  });
+});
+
+app.post("/api/auth/logout", (request, response) => {
+  request.davabridgeSession.authenticated = false;
+
+  response.json({
+    ok: true,
+    authenticated: false
+  });
+});
 
 app.get("/api/session", (request, response) => {
   response.json({
@@ -654,8 +785,8 @@ function repairMojibake(value) {
   let text = cleanText(value);
   if (!text) return "";
 
-  // Repair the common UTF-8-as-Windows-1252/Latin-1 corruption seen as Ãƒ, Ã‚, Ã¢ or Ã°.
-  if (/[ÃƒÃ‚Ã¢Ã°]/.test(text)) {
+  // Repair the common UTF-8-as-Windows-1252/Latin-1 corruption seen as Ã, Â, â or ð.
+  if (/[ÃÂâð]/.test(text)) {
     try {
       const repaired = Buffer.from(text, "latin1").toString("utf8");
       if (repaired && !repaired.includes("?")) text = repaired;
@@ -1242,7 +1373,7 @@ async function pollFacebookComments(sessionId, facebookConnection, runtime) {
     sendJsonToSession(sessionId, {
       type: "facebook_status",
       connected: true,
-      live: Boolean(runtime.currentLiveId),
+      live: Boolean(facebookRuntime.currentLiveId),
       rateLimited: error instanceof FacebookApiError ? error.isRateLimit : false,
       retryAfter: runtime.rateLimitedUntil
         ? new Date(runtime.rateLimitedUntil).toISOString()
@@ -1288,7 +1419,7 @@ app.get("/api/facebook/live-status", async (request, response) => {
     return response.status(429).json({
       ok: false,
       connected: true,
-      live: Boolean(runtime.currentLiveId),
+      live: Boolean(facebookRuntime.currentLiveId),
       rateLimited: true,
       retryAfter: new Date(runtime.rateLimitedUntil).toISOString(),
       error: facebookCooldownMessage(runtime),
@@ -1617,7 +1748,7 @@ app.get("/auth/mixcloud/callback", async (request, response) => {
 });
 
 app.get("/api/mixcloud/status", async (request, response) => {
-  const mixcloudConnection =
+  let mixcloudConnection =
     platformConnectionFor(request, "mixcloud");
   if (!mixcloudConnection.connected || !mixcloudConnection.accessToken) {
     return response.json({ ok: true, ...publicMixcloudConnection(mixcloudConnection) });
@@ -1673,6 +1804,7 @@ function publicKickConnection(kickConnection) {
     userName: kickConnection.userName,
     connectedAt: kickConnection.connectedAt,
     scopes: kickConnection.scopes,
+    chatSubscribed: Boolean(kickConnection.subscriptionId),
     error: kickConnection.error,
   };
 }
@@ -1682,6 +1814,41 @@ function removeExpiredKickStates() {
   for (const [state, login] of kickLoginStates.entries()) {
     if (now - login.createdAt > 10 * 60 * 1000) kickLoginStates.delete(state);
   }
+}
+
+async function unsubscribeKickChat(accessToken, subscriptionId) {
+  if (!accessToken || !subscriptionId) return;
+
+  const url = new URL("https://api.kick.com/public/v1/events/subscriptions");
+  url.searchParams.append("id", subscriptionId);
+
+  await readKickJson(url.toString(), {
+    method: "DELETE",
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      Accept: "application/json"
+    }
+  });
+}
+
+async function subscribeKickChat(accessToken) {
+  return readKickJson("https://api.kick.com/public/v1/events/subscriptions", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      "Content-Type": "application/json",
+      Accept: "application/json",
+    },
+    body: JSON.stringify({
+      events: [
+        {
+          name: "chat.message.sent",
+          version: 1
+        }
+      ],
+      method: "webhook"
+    }),
+  });
 }
 
 async function readKickJson(url, options = {}) {
@@ -1797,6 +1964,22 @@ app.get("/auth/kick/callback", async (request, response) => {
       scopes: String(tokenData.scope || KICK_SCOPES.join(" ")).split(/\s+/).filter(Boolean),
       error: "",
     });
+    if (kickConnection.subscriptionId) {
+      try {
+        await unsubscribeKickChat(accessToken, kickConnection.subscriptionId);
+      } catch (error) {
+        console.warn("Old Kick subscription cleanup warning:", error instanceof Error ? error.message : error);
+      }
+      kickConnection.subscriptionId = "";
+    }
+
+    const kickSubscription = await subscribeKickChat(accessToken);
+    kickConnection.subscriptionId = String(kickSubscription?.data?.[0]?.subscription_id || "");
+
+    if (!kickConnection.subscriptionId) {
+      throw new Error("Kick connected, but the chat event subscription was not created.");
+    }
+    console.log(`Kick chat events subscribed for ${kickConnection.userName || "user"}.`);
     console.log(`Kick connected for ${kickConnection.userName || "user"}.`);
     return response.redirect("/?kick=connected");
   } catch (error) {
@@ -1816,7 +1999,25 @@ app.get("/api/kick/status", async (request, response) => {
   }
   try {
     const profile = await getKickProfile(kickConnection.accessToken);
-    Object.assign(kickConnection, { connected: true, userId: profile.id, userName: profile.name, error: "" });
+    Object.assign(kickConnection, {
+      connected: true,
+      userId: profile.id,
+      userName: profile.name,
+      error: ""
+    });
+
+    if (!kickConnection.subscriptionId) {
+      const subscription =
+        await subscribeKickChat(kickConnection.accessToken);
+
+      kickConnection.subscriptionId = String(
+        subscription?.data?.[0]?.subscription_id || ""
+      );
+
+      if (!kickConnection.subscriptionId) {
+        throw new Error("Kick chat subscription could not be restored.");
+      }
+    }
 
     let viewers = 0;
 
@@ -1885,6 +2086,15 @@ app.post("/api/kick/disconnect", async (request, response) => {
     platformConnectionFor(request, "kick");
 
   const token = kickConnection.accessToken;
+
+  if (token && kickConnection.subscriptionId) {
+    try {
+      await unsubscribeKickChat(token, kickConnection.subscriptionId);
+    } catch (error) {
+      console.warn("Kick subscription cleanup warning:", error instanceof Error ? error.message : error);
+    }
+  }
+
   if (token) {
     try {
       await fetch("https://id.kick.com/oauth/revoke", {
@@ -2287,6 +2497,9 @@ app.post("/api/tiktok/disconnect", async (request, response) => {
   });
 });
 
+app.get("/.well-known/tiktok-developers-site-verification.txt", (request, response) => {
+  response.type("text/plain").send("tiktok-developers-site-verification=lvbli9u1UDDT61bRpIZpASClkNG4kau9");
+});
 app.use(express.static(DIST_FOLDER));
 
 const websocketServer = new WebSocketServer({
@@ -2310,6 +2523,26 @@ function sessionForWebSocketRequest(request) {
   session.lastSeenAt = Date.now();
 
   return session;
+}
+
+function findSessionByKickUserId(kickUserId) {
+  const wantedUserId = String(kickUserId || "");
+
+  if (!wantedUserId) return null;
+
+  for (const session of activeUserSessions.values()) {
+    const kickConnection =
+      session.platformConnections?.kick;
+
+    if (
+      kickConnection?.connected &&
+      String(kickConnection.userId || "") === wantedUserId
+    ) {
+      return session;
+    }
+  }
+
+  return null;
 }
 
 function sendJsonToSession(sessionId, data) {
@@ -2606,7 +2839,7 @@ websocketServer.on("connection", (socket, request) => {
     sendJson(socket, {
       type: "facebook_status",
       connected: true,
-      live: Boolean(runtime.currentLiveId),
+      live: Boolean(facebookRuntime.currentLiveId),
       status: facebookRuntime.currentLiveId ? "Listening for Facebook Live comments" : `Facebook connected as ${facebookConnection.userName || "Facebook user"}.`,
     });
     startFacebookPolling(request.davabridgeSession.id, facebookConnection, facebookRuntimeFor(request));
@@ -2630,7 +2863,7 @@ websocketServer.on("connection", (socket, request) => {
       }
       if (command.type === "refresh_facebook") {
         await pollFacebookComments(session.id, facebookConnection, facebookRuntime);
-        return sendJson(socket, { type: "facebook_status", connected: facebookConnection.connected, live: Boolean(runtime.currentLiveId), status: facebookRuntime.currentLiveId ? "Listening for Facebook Live comments" : "Facebook Live check completed." });
+        return sendJson(socket, { type: "facebook_status", connected: facebookConnection.connected, live: Boolean(facebookRuntime.currentLiveId), status: facebookRuntime.currentLiveId ? "Listening for Facebook Live comments" : "Facebook Live check completed." });
       }
       if (command.type === "ping") return sendJson(socket, { type: "pong", timestamp: Date.now() });
       sendJson(socket, { type: "server_error", message: "Unknown DavaBridge command." });
@@ -2667,6 +2900,27 @@ server.listen(PORT, "0.0.0.0", () => {
   console.log(`DavaBridge server is running on port ${PORT}`);
   // Facebook polling starts per authenticated DavaBridge session.
 });
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
