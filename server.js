@@ -2304,6 +2304,14 @@ app.get("/auth/tiktok/callback", async (request, response) => {
     );
   }
 
+  console.log("[TikTok callback diagnostic]", {
+    codePresent: Boolean(code),
+    codeLength: code.length,
+    codeHasWhitespace: /\s/.test(code),
+    redirectMatchesExpected:
+      TIKTOK_REDIRECT_URI ===
+      "https://streaming-chat-app-production-a77177aa.up.railway.app/auth/tiktok/callback"
+  });
   tiktokLoginStates.delete(state);
 
   try {
