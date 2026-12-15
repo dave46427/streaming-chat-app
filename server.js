@@ -395,6 +395,7 @@ const EULER_API_KEY = process.env.EULER_API_KEY || process.env.TIKTOK_SIGN_API_K
 
 const TIKTOK_CLIENT_KEY = String(process.env.TIKTOK_CLIENT_KEY || "").trim();
 const TIKTOK_CLIENT_SECRET = String(process.env.TIKTOK_CLIENT_SECRET || "").trim();
+console.log("[TikTok startup diagnostic]", { keyLoaded: Boolean(TIKTOK_CLIENT_KEY), secretLoaded: Boolean(TIKTOK_CLIENT_SECRET) });
 
 const TIKTOK_REDIRECT_URI =
   process.env.TIKTOK_REDIRECT_URI ||
