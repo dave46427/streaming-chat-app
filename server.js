@@ -2328,6 +2328,12 @@ app.get("/auth/tiktok/callback", async (request, response) => {
     const tokenData = await tokenResponse.json();
 
     if (!tokenResponse.ok || !tokenData.access_token) {
+      console.error("[TikTok token diagnostic]", {
+        httpStatus: tokenResponse.status,
+        error: String(tokenData.error || "unknown"),
+        errorDescription: String(tokenData.error_description || ""),
+        logId: String(tokenData.log_id || "")
+      });
       throw new Error(
         tokenData.error_description ||
         "TikTok did not return an access token."
