@@ -2333,6 +2333,26 @@ app.get("/auth/tiktok/callback", async (request, response) => {
       }
     );
 
+    console.log("[TikTok safe OAuth diagnostic]", {
+
+      clientKeyPresent: Boolean(TIKTOK_CLIENT_KEY),
+
+      clientSecretPresent: Boolean(TIKTOK_CLIENT_SECRET),
+
+      codePresent: Boolean(code),
+
+      codeLength: code.length,
+
+      codeHasWhitespace: /\s/.test(code),
+
+      redirectUriConfigured: Boolean(TIKTOK_REDIRECT_URI),
+
+      redirectUriHasWhitespace: /\s/.test(TIKTOK_REDIRECT_URI),
+
+      tokenHttpStatus: tokenResponse.status
+
+    });
+
     const tokenData = await tokenResponse.json();
 
     if (!tokenResponse.ok || !tokenData.access_token) {
