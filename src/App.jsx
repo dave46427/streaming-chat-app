@@ -1,4 +1,5 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import VideoStudio from "./VideoStudio.jsx";
+import React, { useEffect, useRef, useState } from "react";
 import "./styles.css";
 import { detectDeviceLanguage, getSavedLanguage, saveLanguage, supportedLanguages, translate } from "./languages";
 import StartupScreen from "./StartupScreen";
@@ -20,6 +21,25 @@ const expandEmojiWords = (value) => String(value || "")
   .replace(/\bmusic\b/gi, "\u{1F3B5}")
   .replace(/\bcool\b/gi, "\u{1F60E}");
 const cleanChatText = (value) => String(value || "").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "").slice(0, 500);
+
+const isFilteredChatMessage = (value) => {
+  const text = String(value || "")
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  const blockedPhrases = [
+    "idiot",
+    "moron",
+    "stupid",
+    "shut up",
+    "drop dead",
+    "kill yourself"
+  ];
+
+  return blockedPhrases.some((phrase) => text.includes(phrase));
+};
 
 const GIFT_SOUND_DATABASE = "davabridge-audio-assets";
 const GIFT_SOUND_STORE = "gift-sounds";
@@ -115,16 +135,7 @@ const deleteGiftSoundFile = async () => {
   });
 
   database.close();
-};
-
-const defaults = [
-  { id: "youtube", name: "YouTube", server: "rtmps://a.rtmps.youtube.com/live2", key: "", enabled: true },
-  { id: "twitch", name: "Twitch", server: "rtmp://live.twitch.tv/app", key: "", enabled: true },
-  { id: "facebook", name: "Facebook", server: "rtmps://live-api-s.facebook.com:443/rtmp/", key: "", enabled: false },
-  { id: "tiktok", name: "TikTok", server: "Paste the server URL from TikTok LIVE", key: "", enabled: false },
-];
-
-const liveButtonStyle = {
+};const liveButtonStyle = {
   border: "1px solid rgba(255,255,255,.28)",
   borderBottom: "4px solid rgba(0,0,0,.62)",
   borderRadius: "12px",
@@ -139,8 +150,7 @@ const liveButtonStyle = {
   transition: "transform .12s ease, box-shadow .12s ease, filter .12s ease",
 };
 
-function LiveChatScreen({ t, messages, onBack, messageText, setMessageText, onSend, canSend, twitchStatus, youtubeStatus, tiktokStatus, facebookStatus, kickStatus, mixcloudStatus, twitchConnected, youtubeConnected, facebookConnected, kickConnected, mixcloudConnected, twitchViewers, youtubeViewers, facebookViewers, kickViewers, mixcloudViewers, tiktokViewers, tiktokLikes, sendTarget, tiktokConnected, setSendTarget, accentColor, theme, largeText, highContrast, announceMessages, selectedVoiceName, chatBackground, onChatBackgroundChange, onClearChatBackground, twitchMessageColor, youtubeMessageColor, tiktokMessageColor, messageBackgroundColor, messageTextColor, giftAlert, onOfflineTestMessage }) {
-  const chatEndRef = useRef(null);
+function LiveChatScreen({ t, messages, onBack, messageText, setMessageText, onSend, canSend, twitchStatus, youtubeStatus, tiktokStatus, facebookStatus, kickStatus, mixcloudStatus, twitchConnected, youtubeConnected, facebookConnected, kickConnected, mixcloudConnected, twitchViewers, youtubeViewers, facebookViewers, kickViewers, mixcloudViewers, tiktokViewers, tiktokLikes, sendTarget, tiktokConnected, setSendTarget, accentColor, theme, largeText, highContrast, announceMessages, selectedVoiceName, chatBackground, onChatBackgroundChange, onClearChatBackground, twitchMessageColor, youtubeMessageColor, tiktokMessageColor, kickMessageColor, facebookMessageColor, messageBackgroundColor, messageTextColor, giftAlert, chatFilterEnabled, animationsEnabled }) {
   const messageInputRef = useRef(null);
   const lastAnnouncedMessageRef = useRef(null);
   const latestMessageRef = useRef(null);
@@ -218,14 +228,16 @@ function LiveChatScreen({ t, messages, onBack, messageText, setMessageText, onSe
     }
 
     const giftMatch = text.match(
-      /^sent\s+(.+?)\s+x(\d+)$/i
+      /^sent\s+(.+?)\s+[xÃ—](\d+)$/i
     );
 
     if (giftMatch) {
       const giftName = giftMatch[1].trim();
       const giftCount = giftMatch[2];
 
-      return `${platform}. ${speaker} sent ${giftName}, times ${giftCount}.`;
+      return giftCount === "1"
+        ? `${platform}. ${speaker} sent ${giftName}.`
+        : `${platform}. ${speaker} sent ${giftName}, times ${giftCount}.`;
     }
 
     return `${platform}. ${speaker} says: ${text}`;
@@ -279,7 +291,7 @@ function LiveChatScreen({ t, messages, onBack, messageText, setMessageText, onSe
   };
 
   const queueMessageForSpeech = (message, repeatMessage = false) => {
-    if (!message || !String(message.text || "").trim()) {
+    if (!message || !String(message.text || "").trim() || (chatFilterEnabled && isFilteredChatMessage(message.text))) {
       return;
     }
 
@@ -300,7 +312,6 @@ function LiveChatScreen({ t, messages, onBack, messageText, setMessageText, onSe
     combinedChatTitle: "Combined Chat",
     waitingForMessages: "Waiting for live messages...",
     sendToKick: "SEND TO KICK",
-    sendToMixcloud: "SEND TO MIXCLOUD"
   };
 
   const lt = (key) => {
@@ -310,7 +321,7 @@ function LiveChatScreen({ t, messages, onBack, messageText, setMessageText, onSe
       ? translated
       : liveChatFallbacks[key] || key;
   };
-  // Auto-scroll temporarily disabled while testing the full-screen movement.
+
   useEffect(() => {
     const latest = messages[messages.length - 1];
 
@@ -442,7 +453,7 @@ function LiveChatScreen({ t, messages, onBack, messageText, setMessageText, onSe
         recognition.stop();
       } catch {}
 
-      if (speechRecognitionRefognition) {
+      if (speechRecognitionRef.current) {
         speechRecognitionRef.current = null;
       }
     };
@@ -455,8 +466,6 @@ function LiveChatScreen({ t, messages, onBack, messageText, setMessageText, onSe
   return () => window.removeEventListener("keydown", handleShortcut);
   }, []);
 
-  const [testConnectionStep, setTestConnectionStep] = useState(null);
-
   const realConnectionState = {
     twitch: Boolean(twitchConnected),
     youtube: Boolean(youtubeConnected),
@@ -466,87 +475,20 @@ function LiveChatScreen({ t, messages, onBack, messageText, setMessageText, onSe
     mixcloud: Boolean(mixcloudConnected)
   };
 
-  const testConnectionStates = [
-    {
-      name: "NONE CONNECTED",
-      state: {
-        twitch: false, youtube: false, tiktok: false,
-        facebook: false, kick: false, mixcloud: false
-      }
-    },
-    {
-      name: "TWITCH ONLY",
-      state: {
-        twitch: true, youtube: false, tiktok: false,
-        facebook: false, kick: false, mixcloud: false
-      }
-    },
-    {
-      name: "PARTIAL CONNECTION",
-      state: {
-        twitch: true, youtube: true, tiktok: true,
-        facebook: false, kick: false, mixcloud: false
-      }
-    },
-    {
-      name: "ALL CONNECTED",
-      state: {
-        twitch: true, youtube: true, tiktok: true,
-        facebook: true, kick: true, mixcloud: true
-      }
-    },
-    {
-      name: "FACEBOOK DROPPED",
-      state: {
-        twitch: true, youtube: true, tiktok: true,
-        facebook: false, kick: true, mixcloud: true
-      }
-    },
-    {
-      name: "RECOVERED",
-      state: {
-        twitch: true, youtube: true, tiktok: true,
-        facebook: true, kick: true, mixcloud: true
-      }
-    }
-  ];
-
-  const testConnectionState =
-    testConnectionStep === null
-      ? null
-      : testConnectionStates[testConnectionStep]?.state;
-
-  const displayedConnections =
-    testConnectionState || realConnectionState;
-
-  const cycleTestConnections = () => {
-    setTestConnectionStep((current) => {
-      if (current === null) return 0;
-
-      const next = current + 1;
-
-      if (next >= testConnectionStates.length) {
-        return null;
-      }
-
-      return next;
-    });
-  };
-
   const platformConnections = [
-    { name: "Twitch", connected: displayedConnections.twitch },
-    { name: "YouTube", connected: displayedConnections.youtube },
-    { name: "TikTok", connected: displayedConnections.tiktok },
-    { name: "Facebook", connected: displayedConnections.facebook },
-    { name: "Kick", connected: displayedConnections.kick },
-    { name: "Mixcloud", connected: displayedConnections.mixcloud }
+    { name: "Twitch", connected: realConnectionState.twitch },
+    { name: "YouTube", connected: realConnectionState.youtube },
+    { name: "TikTok", connected: realConnectionState.tiktok },
+    { name: "Facebook", connected: realConnectionState.facebook },
+    { name: "Kick", connected: realConnectionState.kick },
+    { name: "Mixcloud", connected: realConnectionState.mixcloud }
   ];
 
   const connectedPlatformCount = platformConnections.filter((platform) => platform.connected).length;
   const droppedPlatforms = platformConnections.filter((platform) => !platform.connected).map((platform) => platform.name);
   const allPlatformsConnected = connectedPlatformCount === platformConnections.length;
   const connectionAlarmActive = connectedPlatformCount === 0;
-  const liveStatusColour = allPlatformsConnected ? "#22c55e" : "#ef4444";
+  const liveStatusColour = connectionAlarmActive ? "#ef4444" : "#22c55e";
 
   return (
     <main style={{ minHeight: "100vh", background: highContrast ? "#000" : (theme === "light" ? "#eef2ff" : "#0b1020"), color: highContrast ? "#fff" : (theme === "light" ? "#111827" : "white"), padding: "clamp(8px, 1.5vw, 14px)", fontSize: largeText ? "125%" : "100%", fontFamily: "Arial, sans-serif", boxSizing: "border-box" }}>
@@ -586,14 +528,14 @@ function LiveChatScreen({ t, messages, onBack, messageText, setMessageText, onSe
                 fontSize: "clamp(30px, 3vw, 42px)",
                 lineHeight: 1.1,
                 textAlign: "center",
-                color: allPlatformsConnected ? "#39ff88" : "#ff3b3b",
+                color: connectionAlarmActive ? "#ff3b3b" : "#39ff88",
 
               fontWeight: 900,
               letterSpacing: "1.5px",
               WebkitTextStroke: "1px #000000",
               paintOrder: "stroke fill",
-              animation: allPlatformsConnected ? "none" : "davabridgeLiveFlash 0.8s ease-in-out infinite",
-              textShadow: allPlatformsConnected ? "none" : "0 0 4px #ff0000, 0 0 10px #ff0000, 0 0 18px #dc2626",
+              animation: !connectionAlarmActive || !animationsEnabled ? "none" : "davabridgeLiveFlash 0.8s ease-in-out infinite",
+              textShadow: connectionAlarmActive ? "0 0 4px #ff0000, 0 0 10px #ff0000, 0 0 18px #dc2626" : "none",
               transition: "color 0.35s ease, text-shadow 0.35s ease"
             }}
           >
@@ -695,13 +637,14 @@ function LiveChatScreen({ t, messages, onBack, messageText, setMessageText, onSe
               placeItems: "center",
               pointerEvents: "none",
               background: "radial-gradient(circle, rgba(124,58,237,.25), transparent 58%)",
-              animation: `davabridgeGiftEnter .7s cubic-bezier(.15,.9,.25,1.3) both, davabridgeGiftLeave .8s ease-in ${Math.max(0.7, 5 - 0.8)}s both`
+              animation: animationsEnabled ? `davabridgeGiftEnter .7s cubic-bezier(.15,.9,.25,1.3) both, davabridgeGiftLeave .8s ease-in ${Math.max(0.7, 5 - 0.8)}s both` : "none"
             }}
           >
             <div style={{ position: "relative", width: "min(520px, 88%)", textAlign: "center" }}>
               <div
                 className="davabridge-gift-visual"
                 style={{
+                  animation: animationsEnabled ? "davabridgeGiftGlow 1.15s ease-in-out infinite" : "none",
                   width: "clamp(150px, 32vw, 290px)",
                   height: "clamp(150px, 32vw, 290px)",
                   margin: "0 auto 12px",
@@ -727,7 +670,7 @@ function LiveChatScreen({ t, messages, onBack, messageText, setMessageText, onSe
                       lineHeight: 1
                     }}
                   >
-                    🎁
+                    Ã°Å¸Å½Â
                   </div>
                 )}
               </div>
@@ -745,7 +688,7 @@ function LiveChatScreen({ t, messages, onBack, messageText, setMessageText, onSe
               >
                 <div style={{ fontSize: "clamp(1.5rem, 6vw, 3rem)", fontWeight: 1000 }}>
                   {giftAlert.giftName}
-                  {giftAlert.count > 1 ? ` ×${giftAlert.count}` : ""}
+                  {giftAlert.count > 1 ? ` Ãƒâ€”${giftAlert.count}` : ""}
                 </div>
 
                 <div style={{ marginTop: 6, color: "#e9d5ff", fontSize: "clamp(1rem, 3vw, 1.35rem)", fontWeight: 900 }}>
@@ -767,7 +710,7 @@ function LiveChatScreen({ t, messages, onBack, messageText, setMessageText, onSe
                     borderRadius: "50%",
                     background: "radial-gradient(circle, rgba(255,255,255,.92), rgba(148,163,184,.58) 48%, transparent 72%)",
                     filter: "blur(5px)",
-                    animation: `davabridgeSmoke .8s ease-out ${Math.max(0.7, 5 - 0.8)}s both`
+                    animation: animationsEnabled ? `davabridgeSmoke .8s ease-out ${Math.max(0.7, 5 - 0.8)}s both` : "none"
                   }}
                 />
               ))}
@@ -788,21 +731,18 @@ function LiveChatScreen({ t, messages, onBack, messageText, setMessageText, onSe
         </div>
         <div id="chat-messages" role="log" aria-live="polite" aria-relevant="additions" aria-label="Combined live chat messages" tabIndex="0" style={{ flex: 1, overflowY: "auto", padding: "clamp(8px, 1.5vw, 12px)", minHeight: 0, position: "relative", zIndex: 2, background: giftAlert ? "transparent" : (chatBackground ? `linear-gradient(rgba(11,16,32,.55), rgba(11,16,32,.55)), url(${chatBackground}) center / clamp(320px, 55vw, 760px) auto no-repeat` : "#111831") }}>
           {messages.length === 0 ? <div style={{ color: "#aeb8d4", textAlign: "center", marginTop: 40 }}>{lt("waitingForMessages")}</div> : messages.map((msg, index) => (
-            <div key={msg.id ?? index} style={{ padding: "8px 11px", marginBottom: 7, background: chatBackground ? `${messageBackgroundColor}D9` : messageBackgroundColor, color: messageTextColor, borderRadius: 10, backdropFilter: chatBackground ? "blur(2px)" : "none", borderLeft: `4px solid ${msg.platform === "YouTube" ? youtubeMessageColor : msg.platform === "TikTok" ? tiktokMessageColor : twitchMessageColor}` }}>
+            <div key={msg.id ?? index} style={{ padding: "8px 11px", marginBottom: 7, background: chatBackground ? `${messageBackgroundColor}D9` : messageBackgroundColor, color: messageTextColor, borderRadius: 10, backdropFilter: chatBackground ? "blur(2px)" : "none", borderLeft: `4px solid ${msg.platform === "YouTube" ? youtubeMessageColor : msg.platform === "TikTok" ? tiktokMessageColor : msg.platform === "Kick" ? kickMessageColor : msg.platform === "Facebook" ? facebookMessageColor : twitchMessageColor}` }}>
               <div style={{ fontSize: ".76rem", color: "#aeb8d4", marginBottom: 4 }}>{msg.platform ?? "Chat"} {"\u2022"} <strong style={{ color: messageTextColor }}>{msg.username ?? "Viewer"}</strong></div>
-              <div style={{ fontSize: ".98rem", overflowWrap: "anywhere" }}>{msg.text ?? ""}</div>
+              <div style={{ fontSize: ".98rem", overflowWrap: "anywhere" }}>{chatFilterEnabled && isFilteredChatMessage(msg.text) ? "Message hidden by chat filter" : (msg.text ?? "")}</div>
             </div>
           ))}
-          <div ref={chatEndRef} />
         </div>
         <form onSubmit={(event) => { event.preventDefault(); onSend(); }} style={{ display: "flex", gap: 8, padding: "10px", borderTop: "3px solid #394968", background: "linear-gradient(180deg, #202b49 0%, #0d1428 72%, #080c18 100%)", flexWrap: "wrap", boxShadow: "inset 0 3px 0 rgba(255,255,255,.12), inset 0 -5px 12px rgba(0,0,0,.48), 0 -8px 18px rgba(0,0,0,.38)", position: "relative", zIndex: 2 }}>
           <label htmlFor="send-target" style={{ position: "absolute", width: 1, height: 1, overflow: "hidden" }}>Send message to</label><select id="send-target" aria-label="Send message to platform" value={sendTarget} onChange={(event) => setSendTarget(event.target.value)} style={{ padding: "11px 13px", borderRadius: 11, border: "2px solid #080c18", borderTopColor: "#080b15", borderLeftColor: "#080b15", borderRightColor: "#536181", borderBottomColor: "#536181", background: "linear-gradient(180deg, #10172b 0%, #1d2947 100%)", color: "white", fontWeight: 700, boxShadow: "inset 0 4px 8px rgba(0,0,0,.72), 0 2px 0 rgba(255,255,255,.12)" }}>
             <option value="twitch">Twitch</option>
             <option value="youtube">YouTube</option>
-            <option value="tiktok">TikTok</option>
             <option value="facebook">Facebook</option>
             <option value="kick">Kick</option>
-            <option value="mixcloud">Mixcloud</option>
             <option value="all">Send to Everyone</option>
           </select>
           <label htmlFor="live-chat-message" style={{ position: "absolute", width: 1, height: 1, overflow: "hidden" }}>Live chat message</label><input ref={messageInputRef} id="live-chat-message" aria-label="Live chat message. Press Alt plus L to focus this box" maxLength={500} value={messageText} onChange={(event) => setMessageText(expandEmojiWords(cleanChatText(event.target.value)))} placeholder="Start typing... (try: fire)" style={{ flex: "1 1 220px", padding: "12px 14px", borderRadius: 11, border: "2px solid #080c18", borderTopColor: "#070a13", borderLeftColor: "#070a13", borderRightColor: "#526181", borderBottomColor: "#526181", background: "linear-gradient(180deg, #0b1122 0%, #182440 100%)", color: "white", fontSize: "1rem", boxShadow: "inset 0 5px 10px rgba(0,0,0,.78), inset 0 -1px 0 rgba(255,255,255,.1), 0 2px 0 rgba(255,255,255,.1)", outline: "none" }} />
@@ -819,14 +759,10 @@ function LiveChatScreen({ t, messages, onBack, messageText, setMessageText, onSe
               ? "SEND TO YOUTUBE"
               : sendTarget === "twitch"
                 ? "SEND TO TWITCH"
-                : sendTarget === "tiktok"
-                  ? "SEND TO TIKTOK"
                   : sendTarget === "facebook"
                     ? "SEND TO FACEBOOK"
                     : sendTarget === "kick"
                       ? lt("sendToKick")
-                      : sendTarget === "mixcloud"
-                        ? lt("sendToMixcloud")
                         : "SEND"}
           </button>
         </form>
@@ -836,19 +772,110 @@ function LiveChatScreen({ t, messages, onBack, messageText, setMessageText, onSe
 }
 
 export default function App() {
+  // Migrate old StreamBridge browser settings to DavaBridge.
+  for (const oldKey of Object.keys(localStorage)) {
+    if (oldKey?.startsWith("streambridge_")) {
+      const newKey = oldKey.replace("streambridge_", "davabridge_");
+      if (localStorage.getItem(newKey) === null) {
+        localStorage.setItem(newKey, localStorage.getItem(oldKey));
+      }
+    }
+  }
+  // Migrate old StreamBridge session settings to DavaBridge.
+  for (const oldKey of Object.keys(sessionStorage)) {
+    if (oldKey?.startsWith("streambridge_")) {
+      const newKey = oldKey.replace("streambridge_", "davabridge_");
+      if (sessionStorage.getItem(newKey) === null) {
+        sessionStorage.setItem(newKey, sessionStorage.getItem(oldKey));
+      }
+    }
+  }
+
+  const [davabridgeAuthenticated, setDavabridgeAuthenticated] = useState(false);
+  const [showVideoStudio, setShowVideoStudio] = useState(false);
+  const [davabridgeAuthChecked, setDavabridgeAuthChecked] = useState(false);
+  const [davabridgePassword, setDavabridgePassword] = useState("");
+  const [davabridgeLoginError, setDavabridgeLoginError] = useState("");
+  const [davabridgeLoginBusy, setDavabridgeLoginBusy] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    fetch("/api/auth/status")
+      .then(async (response) => {
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.error || "Could not check DavaBridge login.");
+        }
+
+        if (!cancelled) {
+          setDavabridgeAuthenticated(Boolean(data.authenticated));
+          setDavabridgeAuthChecked(true);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setDavabridgeAuthenticated(false);
+          setDavabridgeAuthChecked(true);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const loginToDavaBridge = async (event) => {
+    event.preventDefault();
+
+    if (!davabridgePassword || davabridgeLoginBusy) return;
+
+    setDavabridgeLoginBusy(true);
+    setDavabridgeLoginError("");
+
+    try {
+      const response = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          password: davabridgePassword
+        })
+      });
+
+      const data = await response.json();
+
+      if (!response.ok || !data.authenticated) {
+        throw new Error(data.error || "DavaBridge login failed.");
+      }
+
+      setDavabridgePassword("");
+      setDavabridgeAuthenticated(true);
+    } catch (error) {
+      setDavabridgeLoginError(
+        error instanceof Error
+          ? error.message
+          : "DavaBridge login failed."
+      );
+    } finally {
+      setDavabridgeLoginBusy(false);
+    }
+  };
+
   const [startupFinished, setStartupFinished] = useState(() =>
-    localStorage.getItem("streambridge_setup_complete") === "true" ||
-    sessionStorage.getItem("streambridge_setup_complete") === "true" ||
-    sessionStorage.getItem("streambridge_setup_in_progress") === "true" ||
+    localStorage.getItem("davabridge_setup_complete") === "true" ||
+    sessionStorage.getItem("davabridge_setup_complete") === "true" ||
+    sessionStorage.getItem("davabridge_setup_in_progress") === "true" ||
     window.location.hash.includes("access_token=")
   );
 
-  const [ageVerified, setAgeVerified] = useState(() => localStorage.getItem("streambridge_age_verified") === "true");
+  const [ageVerified, setAgeVerified] = useState(() => localStorage.getItem("davabridge_age_verified") === "true");
   const [ageAgreementChecked, setAgeAgreementChecked] = useState(false);
   const [safetyPage, setSafetyPage] = useState("");
-  const [entryStarted, setEntryStarted] = useState(true);
-  const [appBackground, setAppBackground] = useState(() => localStorage.getItem("streambridge_app_background") || "");
-  const [setupComplete, setSetupComplete] = useState(() => sessionStorage.getItem("streambridge_setup_complete") === "true" || localStorage.getItem("streambridge_setup_complete") === "true");
+  const [appBackground, setAppBackground] = useState(() => localStorage.getItem("davabridge_app_background") || "");
+  const [setupComplete, setSetupComplete] = useState(() => sessionStorage.getItem("davabridge_setup_complete") === "true" || localStorage.getItem("davabridge_setup_complete") === "true");
   const [languageMode, setLanguageMode] = useState(() => localStorage.getItem("davabridge_language") || "auto");
   const [language, setLanguage] = useState(() => getSavedLanguage());
 
@@ -877,8 +904,8 @@ export default function App() {
       document.removeEventListener("visibilitychange", refreshLanguage);
     };
   }, []);
-  const [theme, setTheme] = useState(() => localStorage.getItem("streambridge_theme") || "dark"); const themeBackgrounds = { dark: "#0b1020", purple: "#210b35", blue: "#071d3d", fire: "#351009", green: "#06261a", light: "#eef2ff" }; const themeBackground = themeBackgrounds[theme] || themeBackgrounds.dark;
-  const themeAccents = { dark: "#7357ff", purple: "#a855f7", blue: "#2563eb", fire: "#f97316", green: "#22c55e", light: "#6366f1" }; const [accentColor, setAccentColor] = useState(() => localStorage.getItem("streambridge_accent") || themeAccents[localStorage.getItem("streambridge_theme") || "dark"]); const changeTheme = (value) => { setTheme(value); const colour = themeAccents[value] || "#7357ff"; setAccentColor(colour); localStorage.setItem("streambridge_theme", value); localStorage.setItem("streambridge_accent", colour); };
+  const [theme, setTheme] = useState(() => localStorage.getItem("davabridge_theme") || "dark"); const themeBackgrounds = { dark: "#0b1020", purple: "#210b35", blue: "#071d3d", fire: "#351009", green: "#06261a", light: "#eef2ff" }; const themeBackground = themeBackgrounds[theme] || themeBackgrounds.dark;
+  const themeAccents = { dark: "#7357ff", purple: "#a855f7", blue: "#2563eb", fire: "#f97316", green: "#22c55e", light: "#6366f1" }; const [accentColor, setAccentColor] = useState(() => localStorage.getItem("davabridge_accent") || themeAccents[localStorage.getItem("davabridge_theme") || "dark"]); const changeTheme = (value) => { setTheme(value); const colour = themeAccents[value] || "#7357ff"; setAccentColor(colour); localStorage.setItem("davabridge_theme", value); localStorage.setItem("davabridge_accent", colour); };
   const lightenHex = (hex, amount = 34) => { const value = String(hex || "#7357ff").replace("#", ""); if (!/^[0-9a-f]{6}$/i.test(value)) return "#8b73ff"; const n = parseInt(value, 16); const mix = (v) => Math.min(255, v + amount); return `#${[mix((n >> 16) & 255), mix((n >> 8) & 255), mix(n & 255)].map((v) => v.toString(16).padStart(2, "0")).join("")}`; };
   const lighterAccent = lightenHex(accentColor, 38);
   const themedButtonStyle = {
@@ -894,10 +921,13 @@ export default function App() {
     transition: "transform .15s ease, box-shadow .15s ease, filter .15s ease",
     WebkitTapHighlightColor: "transparent",
   };
-  const [largeText, setLargeText] = useState(() => localStorage.getItem("streambridge_large_text") === "true");
-  const [highContrast, setHighContrast] = useState(() => localStorage.getItem("streambridge_high_contrast") === "true");
+  const [largeText, setLargeText] = useState(() => localStorage.getItem("davabridge_large_text") === "true");
+  const [highContrast, setHighContrast] = useState(() => localStorage.getItem("davabridge_high_contrast") === "true");
   const themedPageBackground = highContrast ? "#000" : `radial-gradient(circle at 50% 5%, ${lighterAccent}55 0%, ${accentColor}33 30%, ${themeBackground} 72%)`;
-  const [announceMessages, setAnnounceMessages] = useState(() => localStorage.getItem("streambridge_announce_messages") === "true");
+  const [announceMessages, setAnnounceMessages] = useState(() => localStorage.getItem("davabridge_announce_messages") === "true");
+  const [chatFilterEnabled, setChatFilterEnabled] = useState(() =>
+    localStorage.getItem("davabridge_chat_filter") !== "false"
+  );
   const [speechVoices, setSpeechVoices] = useState([]);
   const [selectedVoiceName, setSelectedVoiceName] = useState(() =>
     localStorage.getItem("davabridge_speech_voice") || ""
@@ -938,7 +968,8 @@ export default function App() {
   const [uiSoundsEnabled, setUiSoundsEnabled] = useState(() =>
     localStorage.getItem("davabridge_ui_sounds") === "true"
   );
-  const [chatBackground, setChatBackground] = useState(() => localStorage.getItem("streambridge_chat_background") || "");
+  const [chatBackground, setChatBackground] = useState(() => localStorage.getItem("davabridge_chat_background") || "");
+  const [socialBackground, setSocialBackground] = useState(() => localStorage.getItem("davabridge_social_background") || "");
 
   useEffect(() => {
     if (!uiSoundsEnabled) return;
@@ -985,15 +1016,15 @@ export default function App() {
       document.removeEventListener("click", playUiClick);
     };
   }, [uiSoundsEnabled]);
-  const [twitchMessageColor, setTwitchMessageColor] = useState(() => localStorage.getItem("streambridge_twitch_message_color") || "#9146ff");
-  const [youtubeMessageColor, setYoutubeMessageColor] = useState(() => localStorage.getItem("streambridge_youtube_message_color") || "#ff0033");
-  const [tiktokMessageColor, setTiktokMessageColor] = useState(() => localStorage.getItem("streambridge_tiktok_message_color") || "#25f4ee");
-  const [messageBackgroundColor, setMessageBackgroundColor] = useState(() => localStorage.getItem("streambridge_message_background_color") || "#171f3c");
-  const [messageTextColor, setMessageTextColor] = useState(() => localStorage.getItem("streambridge_message_text_color") || "#ffffff");
-  const onChatBackgroundChange = (event) => { const file = event.target.files?.[0]; if (!file) return; if (!file.type.startsWith("image/") || file.size > 4 * 1024 * 1024) { alert("Choose a PNG, JPG or WebP background under 4 MB."); event.target.value = ""; return; } const reader = new FileReader(); reader.onload = () => { const value = String(reader.result || ""); setChatBackground(value); try { localStorage.setItem("streambridge_chat_background", value); } catch { alert("Background is too large to save. Try a smaller image."); } }; reader.readAsDataURL(file); event.target.value = ""; };
+  const [twitchMessageColor, setTwitchMessageColor] = useState(() => localStorage.getItem("davabridge_twitch_message_color") || "#9146ff");
+  const [youtubeMessageColor, setYoutubeMessageColor] = useState(() => localStorage.getItem("davabridge_youtube_message_color") || "#ff0033");
+  const [tiktokMessageColor, setTiktokMessageColor] = useState(() => localStorage.getItem("davabridge_tiktok_message_color") || "#25f4ee"); const [kickMessageColor, setKickMessageColor] = useState(() => localStorage.getItem("davabridge_kick_message_color") || "#53fc18"); const [facebookMessageColor, setFacebookMessageColor] = useState(() => localStorage.getItem("davabridge_facebook_message_color") || "#1877f2");
+  const [messageBackgroundColor, setMessageBackgroundColor] = useState(() => localStorage.getItem("davabridge_message_background_color") || "#171f3c");
+  const [messageTextColor, setMessageTextColor] = useState(() => localStorage.getItem("davabridge_message_text_color") || "#ffffff");
+  const onChatBackgroundChange = (event) => { const file = event.target.files?.[0]; if (!file) return; if (!file.type.startsWith("image/") || file.size > 4 * 1024 * 1024) { alert("Choose a PNG, JPG or WebP background under 4 MB."); event.target.value = ""; return; } const reader = new FileReader(); reader.onload = () => { const value = String(reader.result || ""); setChatBackground(value); try { localStorage.setItem("davabridge_chat_background", value); } catch { alert("Background is too large to save. Try a smaller image."); } }; reader.readAsDataURL(file); event.target.value = ""; };
   const clearChatBackground = () => {
     setChatBackground("");
-    localStorage.removeItem("streambridge_chat_background");
+    localStorage.removeItem("davabridge_chat_background");
   };
 
   const onAppBackgroundChange = (event) => {
@@ -1009,7 +1040,7 @@ export default function App() {
       const value = String(reader.result || "");
       setAppBackground(value);
       try {
-        localStorage.setItem("streambridge_app_background", value);
+        localStorage.setItem("davabridge_app_background", value);
       } catch {
         alert("The app background is too large to save. Try a smaller image.");
       }
@@ -1019,7 +1050,7 @@ export default function App() {
   };
   const clearAppBackground = () => {
     setAppBackground("");
-    localStorage.removeItem("streambridge_app_background");
+    localStorage.removeItem("davabridge_app_background");
   };
 
   const [twitchConnected, setTwitchConnected] = useState(false); const [twitchStatus, setTwitchStatus] = useState("Not connected"); const [twitchUser, setTwitchUser] = useState(null); const [twitchViewers, setTwitchViewers] = useState(0);
@@ -1027,44 +1058,56 @@ export default function App() {
   const [youtubeConnected, setYoutubeConnected] = useState(() => Boolean(sessionStorage.getItem("youtube_access_token")));
 const [youtubeStatus, setYoutubeStatus] = useState("Not connected");
 const [youtubeLiveChatId, setYoutubeLiveChatId] = useState("");
-const [youtubeViewers, setYoutubeViewers] = useState(0); const [facebookConnected, setFacebookConnected] = useState(false); const [facebookStatus, setFacebookStatus] = useState("Not connected"); const [facebookViewers, setFacebookViewers] = useState(0); const [facebookPages, setFacebookPages] = useState([]);
+const [youtubeViewers, setYoutubeViewers] = useState(0); const [facebookConnected, setFacebookConnected] = useState(false); const [facebookStatus, setFacebookStatus] = useState("Not connected"); const [facebookViewers, setFacebookViewers] = useState(0);
     const [tiktokUsername, setTiktokUsername] = useState(() => localStorage.getItem("tiktok_username") || ""); const [tiktokConnected, setTiktokConnected] = useState(false); const [tiktokStatus, setTiktokStatus] = useState("Not connected"); const [tiktokViewers, setTiktokViewers] = useState(0); const [tiktokLikes, setTiktokLikes] = useState(0);
   const [mixcloudConnected, setMixcloudConnected] = useState(false);
   const [mixcloudStatus, setMixcloudStatus] = useState("Not connected");
-  const [mixcloudUser, setMixcloudUser] = useState("");
   const [mixcloudViewers, setMixcloudViewers] = useState(0);
 
   const [kickConnected, setKickConnected] = useState(false);
   const [kickStatus, setKickStatus] = useState("Not connected");
-  const [kickUser, setKickUser] = useState("");
   const [kickViewers, setKickViewers] = useState(0);
 
-  const [messages, setMessages] = useState([]); const [chatInput, setChatInput] = useState(""); const [sendTarget, setSendTarget] = useState("twitch"); const [platforms, setPlatforms] = useState(defaults); const [live, setLive] = useState(false); const [showLiveChat, setShowLiveChat] = useState(false);
+  const [messages, setMessages] = useState([]); const [chatInput, setChatInput] = useState(""); const [sendTarget, setSendTarget] = useState(() => localStorage.getItem("davabridge_send_target") || "twitch"); const [showLiveChat, setShowLiveChat] = useState(() => localStorage.getItem("davabridge_current_screen") === "chat");
+  useEffect(() => {
+    localStorage.setItem(
+      "davabridge_current_screen",
+      showLiveChat ? "chat" : "home"
+    );
+  }, [showLiveChat]);
+
+  useEffect(() => {
+    localStorage.setItem("davabridge_send_target", sendTarget);
+  }, [sendTarget]);
+
   const [giftAlert, setGiftAlert] = useState(null);
+  const [animationsEnabled, setAnimationsEnabled] = useState(() =>
+    localStorage.getItem("davabridge_animations_enabled") !== "false"
+  );
   const [giftAlertsEnabled, setGiftAlertsEnabled] = useState(() =>
     localStorage.getItem("davabridge_gift_alerts_enabled") !== "false"
   );
   const [giftSoundPreset, setGiftSoundPreset] = useState(() =>
-    localStorage.getItem("streambridge_gift_sound_preset") || "neon"
+    localStorage.getItem("davabridge_gift_sound_preset") || "neon"
   );
 
   const [customGiftSound, setCustomGiftSound] = useState("");
 
   const [customGiftSoundName, setCustomGiftSoundName] = useState(() =>
-    localStorage.getItem("streambridge_custom_gift_sound_name") || ""
+    localStorage.getItem("davabridge_custom_gift_sound_name") || ""
   );
 
   const [giftSoundMuted, setGiftSoundMuted] = useState(() =>
-    localStorage.getItem("streambridge_gift_sound_muted") === "true"
+    localStorage.getItem("davabridge_gift_sound_muted") === "true"
   );
 
   const [giftSoundStart, setGiftSoundStart] = useState(() => {
-    const saved = Number(localStorage.getItem("streambridge_gift_sound_start"));
+    const saved = Number(localStorage.getItem("davabridge_gift_sound_start"));
     return Number.isFinite(saved) ? Math.min(20, Math.max(0, saved)) : 0;
   });
 
   const [giftSoundDuration, setGiftSoundDuration] = useState(() => {
-    const saved = Number(localStorage.getItem("streambridge_gift_sound_duration"));
+    const saved = Number(localStorage.getItem("davabridge_gift_sound_duration"));
     const duration = Number.isFinite(saved)
       ? Math.min(10, Math.max(0.5, saved))
       : 7;
@@ -1073,21 +1116,20 @@ const [youtubeViewers, setYoutubeViewers] = useState(0); const [facebookConnecte
   });
 
   const [giftSoundFadeIn, setGiftSoundFadeIn] = useState(() => {
-    const saved = Number(localStorage.getItem("streambridge_gift_sound_fade_in"));
+    const saved = Number(localStorage.getItem("davabridge_gift_sound_fade_in"));
     return Number.isFinite(saved) ? Math.min(3, Math.max(0, saved)) : 0.1;
   });
 
   const [giftSoundFadeOut, setGiftSoundFadeOut] = useState(() => {
-    const saved = Number(localStorage.getItem("streambridge_gift_sound_fade_out"));
+    const saved = Number(localStorage.getItem("davabridge_gift_sound_fade_out"));
     return Number.isFinite(saved) ? Math.min(3, Math.max(0, saved)) : 0.8;
   });
 
   const [giftAlertVolume, setGiftAlertVolume] = useState(() => {
-    const saved = Number(localStorage.getItem("streambridge_gift_alert_volume"));
+    const saved = Number(localStorage.getItem("davabridge_gift_alert_volume"));
     return Number.isFinite(saved) ? Math.min(100, Math.max(0, saved)) : 70;
   });
   const giftAlertTimerRef = useRef(null);
-  const giftAudioContextRef = useRef(null);
 
   const customGiftAudioRef = useRef(null);
   const customGiftObjectUrlRef = useRef("");
@@ -1114,7 +1156,7 @@ const [youtubeViewers, setYoutubeViewers] = useState(0); const [facebookConnecte
         setCustomGiftSoundName(
           savedFile.name ||
           localStorage.getItem(
-            "streambridge_custom_gift_sound_name"
+            "davabridge_custom_gift_sound_name"
           ) ||
           "Custom gift sound"
         );
@@ -1388,16 +1430,16 @@ const [youtubeViewers, setYoutubeViewers] = useState(0); const [facebookConnecte
       customGiftObjectUrlRef.current = objectUrl;
 
       localStorage.removeItem(
-        "streambridge_custom_gift_sound"
+        "davabridge_custom_gift_sound"
       );
 
       localStorage.setItem(
-        "streambridge_custom_gift_sound_name",
+        "davabridge_custom_gift_sound_name",
         file.name
       );
 
       localStorage.setItem(
-        "streambridge_gift_sound_preset",
+        "davabridge_gift_sound_preset",
         "custom"
       );
 
@@ -1406,7 +1448,7 @@ const [youtubeViewers, setYoutubeViewers] = useState(0); const [facebookConnecte
       setGiftSoundPreset("custom");
 
       alert(
-        `${file.name} is ready. Use Preview Sound or Test Full Gift Alert.`
+        `${file.name} is ready to use for gift alerts.`
       );
     } catch (error) {
       console.error("Custom gift sound save failed:", error);
@@ -1447,15 +1489,15 @@ const [youtubeViewers, setYoutubeViewers] = useState(0); const [facebookConnecte
     setCustomGiftSoundName("");
 
     [
-      "streambridge_gift_sound_preset",
-      "streambridge_gift_alert_volume",
-      "streambridge_gift_sound_muted",
-      "streambridge_gift_sound_start",
-      "streambridge_gift_sound_duration",
-      "streambridge_gift_sound_fade_in",
-      "streambridge_gift_sound_fade_out",
-      "streambridge_custom_gift_sound",
-      "streambridge_custom_gift_sound_name"
+      "davabridge_gift_sound_preset",
+      "davabridge_gift_alert_volume",
+      "davabridge_gift_sound_muted",
+      "davabridge_gift_sound_start",
+      "davabridge_gift_sound_duration",
+      "davabridge_gift_sound_fade_in",
+      "davabridge_gift_sound_fade_out",
+      "davabridge_custom_gift_sound",
+      "davabridge_custom_gift_sound_name"
     ].forEach((key) => localStorage.removeItem(key));
   };
   const showGiftAlert = ({
@@ -1464,13 +1506,14 @@ const [youtubeViewers, setYoutubeViewers] = useState(0); const [facebookConnecte
     count = 1,
     image = ""
   }) => {
+    if (!giftAlertsEnabled) return;
     clearTimeout(giftAlertTimerRef.current);
 
     setGiftAlert({
       id: `${Date.now()}-${Math.random()}`,
       username: cleanChatText(username).slice(0, 80),
       giftName: cleanChatText(giftName).slice(0, 100),
-      count: Math.max(1, Number(count || 1)),
+      count: Math.max(1, Math.floor(Number(count || 1))),
       image: String(image || ""),
       duration: Math.min(
         10,
@@ -1489,7 +1532,8 @@ const [youtubeViewers, setYoutubeViewers] = useState(0); const [facebookConnecte
 
   useEffect(() => {
     return () => {
-      clearTimeout(giftAlertTimerRef.current);
+      if (!giftAlertsEnabled) return;
+    clearTimeout(giftAlertTimerRef.current);
 
       stopGiftAlertSound();
 
@@ -1497,14 +1541,10 @@ const [youtubeViewers, setYoutubeViewers] = useState(0); const [facebookConnecte
         URL.revokeObjectURL(customGiftObjectUrlRef.current);
         customGiftObjectUrlRef.current = "";
       }
-
-      if (giftAudioContextRef.current) {
-        giftAudioContextRef.current.close().catch(() => {});
-      }
     };
   }, []);
-  const tiktokSocketRef = useRef(null); const socketRef = useRef(null); const reconnectTimerRef = useRef(null); const reconnectUrlRef = useRef(null); const reconnectingSocketRef = useRef(null); const youtubePollTimerRef = useRef(null); const youtubeNextPageTokenRef = useRef("");
-  const recentTikTokMessagesRef = useRef(new Map());
+  const tiktokSocketRef = useRef(null); const socketRef = useRef(null); const reconnectTimerRef = useRef(null); const youtubePollTimerRef = useRef(null); const youtubeNextPageTokenRef = useRef("");
+  const recentChatMessagesRef = useRef(new Map());
   const tiktokReconnectTimerRef = useRef(null);
   const tiktokManualDisconnectRef = useRef(false);
 
@@ -1554,7 +1594,6 @@ const [youtubeViewers, setYoutubeViewers] = useState(0); const [facebookConnecte
 
       if (!response.ok || !data.ok) {
         setMixcloudConnected(false);
-        setMixcloudUser("");
         setMixcloudStatus(data.error || "Mixcloud needs reconnecting");
         return;
       }
@@ -1563,7 +1602,6 @@ const [youtubeViewers, setYoutubeViewers] = useState(0); const [facebookConnecte
       const userName = String(data.displayName || data.userName || "");
 
       setMixcloudConnected(connected);
-      setMixcloudUser(userName);
 
       setMixcloudStatus(
         connected
@@ -1573,13 +1611,12 @@ const [youtubeViewers, setYoutubeViewers] = useState(0); const [facebookConnecte
 
       if (connected) {
         localStorage.setItem(
-          "streambridge_mixcloud_configured",
+          "davabridge_mixcloud_configured",
           "true"
         );
       }
     } catch (error) {
       setMixcloudConnected(false);
-      setMixcloudUser("");
       setMixcloudStatus(
         `Mixcloud status failed: ${error.message}`
       );
@@ -1596,7 +1633,6 @@ const [youtubeViewers, setYoutubeViewers] = useState(0); const [facebookConnecte
 
       if (!response.ok || !data.ok) {
         setKickConnected(false);
-        setKickUser("");
         setKickStatus(data.error || "Kick needs reconnecting");
         return;
       }
@@ -1604,7 +1640,6 @@ const [youtubeViewers, setYoutubeViewers] = useState(0); const [facebookConnecte
       const connected = Boolean(data.connected);
 
       setKickConnected(connected);
-      setKickUser(String(data.userName || ""));
       setKickStatus(
         connected
           ? `Connected${data.userName ? ` as ${data.userName}` : ""}`
@@ -1612,11 +1647,38 @@ const [youtubeViewers, setYoutubeViewers] = useState(0); const [facebookConnecte
       );
 
       if (connected) {
-        localStorage.setItem("streambridge_kick_configured", "true");
+        localStorage.setItem("davabridge_kick_configured", "true");
       }
     } catch (error) {
       setKickConnected(false);
       setKickStatus(`Kick status failed: ${error.message}`);
+    }
+  };
+
+  const disconnectKick = async () => {
+    setKickStatus("Disconnecting Kick...");
+
+    try {
+      const response = await fetch("/api/kick/disconnect", {
+        method: "POST"
+      });
+
+      const data = await response.json();
+
+      if (!response.ok || !data.ok) {
+        throw new Error(data.error || "Kick could not be disconnected.");
+      }
+
+      localStorage.removeItem("davabridge_kick_configured");
+      setKickConnected(false);
+      setKickViewers(0);
+      setKickStatus("Not connected");
+    } catch (error) {
+      setKickStatus(
+        error instanceof Error
+          ? error.message
+          : "Kick could not be disconnected."
+      );
     }
   };
 
@@ -1680,7 +1742,6 @@ const [youtubeViewers, setYoutubeViewers] = useState(0); const [facebookConnecte
             setTiktokConnected(Boolean(data.connected));
             setTiktokStatus(data.status || "TikTok status updated");
           }
-          if (data.type === "tiktok_send_status") setTiktokStatus(data.sent ? "TikTok message sent." : (String(data.status || "").includes("Premium") ? "Incoming TikTok chat is working. Sending replies requires Premium." : data.status || "TikTok message was not sent."));
 if (data.type === "tiktok_follow") {
   setMessages((current) => [
     ...current,
@@ -1729,13 +1790,19 @@ if (data.type === "tiktok_gift") {
   const giftUsername = cleanChatText(data.username || "TikTok viewer").slice(0, 80);
   const giftName = cleanChatText(data.giftName || "TikTok gift").slice(0, 100);
   const giftCount = Math.max(1, Number(data.count || 1));
+  showGiftAlert({
+    username: giftUsername,
+    giftName,
+    count: giftCount,
+    image: data.image || data.giftImage || ""
+  });
   setMessages((current) => [
     ...current,
     {
       id: `tiktok-gift-${Date.now()}-${Math.random()}`,
       platform: "TikTok",
       username: giftUsername,
-      text: `Sent ${giftName} x${giftCount.toLocaleString()}`,
+      text: giftCount === 1 ? `Sent ${giftName}` : `Sent ${giftName} Ã—${giftCount.toLocaleString()}`,
     },
   ].slice(-100));
 }
@@ -1752,13 +1819,17 @@ if (data.type === "tiktok_gift") {
             setFacebookStatus(data.status || (data.connected ? "Facebook connected" : "Facebook not connected"));
           }
           if (data.type === "chat_message" && data.message) {
+            if (data.message.platform === "Kick") {
+              setKickConnected(true);
+              setKickStatus("Listening to Kick chat");
+            }
             const msg = { ...data.message, username: cleanChatText(data.message.username).slice(0, 80), text: cleanChatText(data.message.text) };
             const fingerprint = `${msg.platform}|${msg.username}`.toLowerCase() + `|${msg.text}`.toLowerCase();
             const now = Date.now();
-            const seen = recentTikTokMessagesRef.current.get(fingerprint);
-            for (const [key, time] of recentTikTokMessagesRef.current) if (now - time > 15000) recentTikTokMessagesRef.current.delete(key);
-            if (msg.platform === "TikTok" && seen && now - seen < 5000) return;
-            recentTikTokMessagesRef.current.set(fingerprint, now);
+            const seen = recentChatMessagesRef.current.get(fingerprint);
+            for (const [key, time] of recentChatMessagesRef.current) if (now - time > 15000) recentChatMessagesRef.current.delete(key);
+            if (seen && now - seen < 5000) return;
+            recentChatMessagesRef.current.set(fingerprint, now);
             setMessages((current) => msg.id && current.some((item) => item.id === msg.id) ? current : [...current, msg].slice(-100));
           }
         } catch { setTiktokStatus("Could not read the TikTok server message."); }
@@ -1777,16 +1848,70 @@ if (data.type === "tiktok_gift") {
     return () => { stopped = true; clearTimeout(tiktokReconnectTimerRef.current); if (tiktokSocketRef.current) { tiktokSocketRef.current.onclose = null; tiktokSocketRef.current.close(); } };
   }, []);
 
+    const disconnectMixcloud = async () => {
+      setMixcloudStatus("Disconnecting Mixcloud...");
+
+      try {
+        const response = await fetch("/api/mixcloud/disconnect", {
+          method: "POST"
+        });
+
+        const data = await response.json();
+
+        if (!response.ok || !data.ok) {
+          throw new Error(data.error || "Mixcloud could not be disconnected.");
+        }
+
+        localStorage.removeItem("davabridge_mixcloud_configured");
+        setMixcloudConnected(false);
+        setMixcloudViewers(0);
+        setMixcloudStatus("Not connected");
+      } catch (error) {
+        setMixcloudStatus(
+          error instanceof Error
+            ? error.message
+            : "Mixcloud could not be disconnected."
+        );
+      }
+    };
+
     const connectMixcloud = () => {
-    sessionStorage.setItem("streambridge_setup_in_progress", "true");
-    sessionStorage.removeItem("streambridge_setup_complete");
+    sessionStorage.setItem("davabridge_setup_in_progress", "true");
+    sessionStorage.removeItem("davabridge_setup_complete");
     window.location.href = "/auth/mixcloud";
+  };
+
+  const disconnectFacebook = async () => {
+    setFacebookStatus("Disconnecting Facebook...");
+
+    try {
+      const response = await fetch("/api/facebook/disconnect", {
+        method: "POST"
+      });
+
+      const data = await response.json();
+
+      if (!response.ok || !data.ok) {
+        throw new Error(data.error || "Facebook could not be disconnected.");
+      }
+
+      localStorage.removeItem("davabridge_facebook_configured");
+      setFacebookConnected(false);
+      setFacebookViewers(0);
+      setFacebookStatus("Not connected");
+    } catch (error) {
+      setFacebookStatus(
+        error instanceof Error
+          ? error.message
+          : "Facebook could not be disconnected."
+      );
+    }
   };
 
   const connectFacebook = () => {
     setFacebookStatus("Opening Facebook login...");
-    sessionStorage.setItem("streambridge_setup_in_progress", "true");
-    sessionStorage.removeItem("streambridge_setup_complete");
+    sessionStorage.setItem("davabridge_setup_in_progress", "true");
+    sessionStorage.removeItem("davabridge_setup_complete");
 
       window.location.href =
       window.location.hostname === "localhost"
@@ -1804,7 +1929,6 @@ if (data.type === "tiktok_gift") {
 
       if (facebookResult === "error") {
         setFacebookConnected(false);
-        setFacebookPages([]);
         setFacebookStatus(
           facebookMessage
             ? `Facebook connection failed: ${facebookMessage}`
@@ -1842,11 +1966,10 @@ if (data.type === "tiktok_gift") {
         const pages = Array.isArray(data.pages) ? data.pages : [];
 
         setFacebookConnected(connected);
-        setFacebookPages(pages);
 
         if (connected) {
           localStorage.setItem(
-            "streambridge_facebook_configured",
+            "davabridge_facebook_configured",
             "true"
           );
 
@@ -1869,7 +1992,6 @@ if (data.type === "tiktok_gift") {
         if (cancelled) return;
 
         setFacebookConnected(false);
-        setFacebookPages([]);
         setFacebookStatus(
           error.message || "Could not check the Facebook connection."
         );
@@ -1890,7 +2012,7 @@ if (data.type === "tiktok_gift") {
       cancelled = true;
     };
   }, []);
-  const connectTikTok = () => { tiktokManualDisconnectRef.current = false; sessionStorage.setItem("streambridge_setup_in_progress", "true"); sessionStorage.removeItem("streambridge_setup_complete"); setTiktokStatus("Opening secure TikTok sign-in..."); window.location.href = window.location.hostname === "localhost" ? "http://localhost:3000/auth/tiktok" : "/auth/tiktok"; };
+  const connectTikTok = () => { tiktokManualDisconnectRef.current = false; sessionStorage.setItem("davabridge_setup_in_progress", "true"); sessionStorage.removeItem("davabridge_setup_complete"); setTiktokStatus("Opening secure TikTok sign-in..."); window.location.href = window.location.hostname === "localhost" ? "http://localhost:3000/auth/tiktok" : "/auth/tiktok"; };
   const disconnectTikTok = async () => {
     tiktokManualDisconnectRef.current = true;
     clearTimeout(tiktokReconnectTimerRef.current);
@@ -1926,18 +2048,35 @@ if (data.type === "tiktok_gift") {
       );
     }
   };
-  const connectTwitch = () => { sessionStorage.setItem("streambridge_setup_in_progress", "true"); sessionStorage.removeItem("streambridge_setup_complete"); sessionStorage.removeItem("youtube_oauth_pending"); const redirectUri = window.location.origin + "/"; window.location.href = "https://id.twitch.tv/oauth2/authorize" + "?response_type=token" + `&client_id=${TWITCH_CLIENT_ID}` + `&redirect_uri=${encodeURIComponent(redirectUri)}` + "&scope=user%3Aread%3Achat+user%3Awrite%3Achat&force_verify=true"; };
-  const connectYouTube = () => { sessionStorage.setItem("streambridge_setup_in_progress", "true"); sessionStorage.removeItem("streambridge_setup_complete"); const state = crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`; sessionStorage.setItem("youtube_oauth_pending", "true"); sessionStorage.setItem("youtube_oauth_state", state); const params = new URLSearchParams({ client_id: YOUTUBE_CLIENT_ID, redirect_uri: getYouTubeRedirectUri(), response_type: "token", scope: YOUTUBE_SCOPE, include_granted_scopes: "true", state, prompt: "consent" }); window.location.href = `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`; };
+  const disconnectTwitch = () => {
+    sessionStorage.removeItem("twitch_access_token");
+    localStorage.removeItem("davabridge_twitch_configured");
+    setTwitchConnected(false);
+    setTwitchUser(null);
+    setTwitchViewers(0);
+    setTwitchStatus("Not connected");
+    setActiveChannel("");
+    clearTimeout(reconnectTimerRef.current);
+
+    if (socketRef.current) {
+      socketRef.current.onclose = null;
+      socketRef.current.close();
+      socketRef.current = null;
+    }
+  };
+
+  const connectTwitch = () => { sessionStorage.setItem("davabridge_setup_in_progress", "true"); sessionStorage.removeItem("davabridge_setup_complete"); sessionStorage.removeItem("youtube_oauth_pending"); const redirectUri = window.location.origin + "/"; window.location.href = "https://id.twitch.tv/oauth2/authorize" + "?response_type=token" + `&client_id=${TWITCH_CLIENT_ID}` + `&redirect_uri=${encodeURIComponent(redirectUri)}` + "&scope=user%3Aread%3Achat+user%3Awrite%3Achat+channel%3Aread%3Asubscriptions&force_verify=true"; };
+  const connectYouTube = () => { sessionStorage.setItem("davabridge_setup_in_progress", "true"); sessionStorage.removeItem("davabridge_setup_complete"); const state = crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`; sessionStorage.setItem("youtube_oauth_pending", "true"); sessionStorage.setItem("youtube_oauth_state", state); const params = new URLSearchParams({ client_id: YOUTUBE_CLIENT_ID, redirect_uri: getYouTubeRedirectUri(), response_type: "token", scope: YOUTUBE_SCOPE, include_granted_scopes: "true", state, prompt: "consent" }); window.location.href = `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`; };
   const disconnectYouTube = () => { sessionStorage.removeItem("youtube_access_token"); sessionStorage.removeItem("youtube_oauth_pending"); sessionStorage.removeItem("youtube_oauth_state"); setYoutubeConnected(false); setYoutubeLiveChatId(""); setYoutubeStatus("Not connected"); clearTimeout(youtubePollTimerRef.current); };
   const chooseChannel = () => { try { const saved = saveTwitchChannel(twitchChannel); setTwitchChannel(saved); setActiveChannel(saved); setMessages([]); setTwitchStatus(`Channel saved: ${saved}. Connecting...`); } catch (error) { setTwitchStatus(error.message); } };
 
-  useEffect(() => { const hash = new URLSearchParams(window.location.hash.substring(1)); const token = hash.get("access_token"); const error = hash.get("error"); if (!token && !error) return; const youtubePending = sessionStorage.getItem("youtube_oauth_pending") === "true"; if (youtubePending) { const expectedState = sessionStorage.getItem("youtube_oauth_state"); const returnedState = hash.get("state"); sessionStorage.removeItem("youtube_oauth_pending"); sessionStorage.removeItem("youtube_oauth_state"); if (error) setYoutubeStatus(`YouTube connection failed: ${error}`); else if (!expectedState || returnedState !== expectedState) setYoutubeStatus("YouTube connection stopped because the security check failed."); else { sessionStorage.setItem("youtube_access_token", token); localStorage.setItem("streambridge_youtube_configured", "true"); sessionStorage.setItem("streambridge_setup_in_progress", "true"); setStartupFinished(true); setShowLiveChat(false); setYoutubeConnected(true); setYoutubeStatus("YouTube connected. Looking for an active live broadcast..."); } } else if (token) {
+  useEffect(() => { const hash = new URLSearchParams(window.location.hash.substring(1)); const token = hash.get("access_token"); const error = hash.get("error"); if (!token && !error) return; const youtubePending = sessionStorage.getItem("youtube_oauth_pending") === "true"; if (youtubePending) { const expectedState = sessionStorage.getItem("youtube_oauth_state"); const returnedState = hash.get("state"); sessionStorage.removeItem("youtube_oauth_pending"); sessionStorage.removeItem("youtube_oauth_state"); if (error) setYoutubeStatus(`YouTube connection failed: ${error}`); else if (!expectedState || returnedState !== expectedState) setYoutubeStatus("YouTube connection stopped because the security check failed."); else { sessionStorage.setItem("youtube_access_token", token); localStorage.setItem("davabridge_youtube_configured", "true"); sessionStorage.setItem("davabridge_setup_in_progress", "true"); setStartupFinished(true); setShowLiveChat(false); setYoutubeConnected(true); setYoutubeStatus("YouTube connected. Looking for an active live broadcast..."); } } else if (token) {
   sessionStorage.setItem("twitch_access_token", token);
-  localStorage.setItem("streambridge_twitch_configured", "true");
+  localStorage.setItem("davabridge_twitch_configured", "true");
 
-  localStorage.setItem("streambridge_setup_complete", "true");
-  sessionStorage.setItem("streambridge_setup_complete", "true");
-  sessionStorage.removeItem("streambridge_setup_in_progress");
+  localStorage.setItem("davabridge_setup_complete", "true");
+  sessionStorage.setItem("davabridge_setup_complete", "true");
+  sessionStorage.removeItem("davabridge_setup_in_progress");
 
   setStartupFinished(true);
   setSetupComplete(true);
@@ -2047,49 +2186,93 @@ if (data.type === "tiktok_gift") {
                 const sessionId = packet.payload?.session?.id;
                 if (!sessionId) throw new Error("Twitch did not provide a session ID.");
 
-                setTwitchStatus(`Subscribing to ${broadcaster.login}'s incoming chat...`);
-                const subscriptionResponse = await fetch(
-                  "https://api.twitch.tv/helix/eventsub/subscriptions",
+                setTwitchStatus(
+                  `Subscribing to ${broadcaster.login}'s Twitch chat and activity...`
+                );
+
+                const createTwitchEventSub = async (type, condition) => {
+                  const response = await fetch(
+                    "https://api.twitch.tv/helix/eventsub/subscriptions",
+                    {
+                      method: "POST",
+                      headers: {
+                        Authorization: `Bearer ${savedToken}`,
+                        "Client-Id": TWITCH_CLIENT_ID,
+                        "Content-Type": "application/json",
+                      },
+                      body: JSON.stringify({
+                        type,
+                        version: "1",
+                        condition,
+                        transport: {
+                          method: "websocket",
+                          session_id: sessionId,
+                        },
+                      }),
+                    }
+                  );
+
+                  const responseText = await response.text();
+
+                  let responseData = null;
+
+                  try {
+                    responseData = responseText
+                      ? JSON.parse(responseText)
+                      : null;
+                  } catch {
+                    responseData = null;
+                  }
+
+                  if (!response.ok) {
+                    const detail =
+                      responseData?.message ||
+                      responseText ||
+                      `HTTP ${response.status}`;
+
+                    throw new Error(
+                      `Twitch ${type} subscription failed: ${detail}`
+                    );
+                  }
+
+                  const status =
+                    responseData?.data?.[0]?.status;
+
+                  if (status && status !== "enabled") {
+                    throw new Error(
+                      `Twitch ${type} subscription status: ${status}`
+                    );
+                  }
+                };
+
+                await createTwitchEventSub(
+                  "channel.chat.message",
                   {
-                    method: "POST",
-                    headers: {
-                      Authorization: `Bearer ${savedToken}`,
-                      "Client-Id": TWITCH_CLIENT_ID,
-                      "Content-Type": "application/json",
-                    },
-                    body: JSON.stringify({
-                      type: "channel.chat.message",
-                      version: "1",
-                      condition: {
-                        broadcaster_user_id: broadcaster.id,
-                        user_id: user.user_id,
-                      },
-                      transport: {
-                        method: "websocket",
-                        session_id: sessionId,
-                      },
-                    }),
+                    broadcaster_user_id: broadcaster.id,
+                    user_id: user.user_id,
                   }
                 );
 
-                const responseText = await subscriptionResponse.text();
-                let responseData = null;
-                try {
-                  responseData = responseText ? JSON.parse(responseText) : null;
-                } catch {
-                  responseData = null;
-                }
+                await createTwitchEventSub(
+                  "channel.subscribe",
+                  {
+                    broadcaster_user_id: broadcaster.id,
+                  }
+                );
 
-                if (!subscriptionResponse.ok) {
-                  const detail = responseData?.message || responseText || `HTTP ${subscriptionResponse.status}`;
-                  throw new Error(`Twitch receive subscription failed: ${detail}`);
-                }
+                await createTwitchEventSub(
+                  "channel.subscription.gift",
+                  {
+                    broadcaster_user_id: broadcaster.id,
+                  }
+                );
 
-                const subscriptionStatus = responseData?.data?.[0]?.status;
-                if (subscriptionStatus && subscriptionStatus !== "enabled") {
-                  throw new Error(`Twitch subscription status: ${subscriptionStatus}`);
-                }
-
+                await createTwitchEventSub(
+                  "channel.subscription.message",
+                  {
+                    broadcaster_user_id: broadcaster.id,
+                  }
+                );
                 setTwitchConnected(true);
                 setTwitchStatus(`Listening to ${broadcaster.login}'s Twitch chat`);
                 return;
@@ -2097,21 +2280,95 @@ if (data.type === "tiktok_gift") {
 
               if (messageType === "notification") {
                 const event = packet.payload?.event;
+                const subscriptionType =
+                  packet.payload?.subscription?.type || "";
+
                 if (!event) return;
-                const text = cleanChatText(event.message?.text || "");
+
+                const incomingId =
+                  packet.metadata?.message_id ||
+                  `twitch-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+
+                let username = "Twitch";
+                let text = "";
+
+                if (subscriptionType === "channel.chat.message") {
+                  username = cleanChatText(
+                    event.chatter_user_name ||
+                    event.chatter_user_login ||
+                    "Twitch viewer"
+                  ).slice(0, 80);
+
+                  text = cleanChatText(event.message?.text || "");
+                } else if (subscriptionType === "channel.subscribe") {
+                  username = cleanChatText(
+                    event.user_name ||
+                    event.user_login ||
+                    "Twitch subscriber"
+                  ).slice(0, 80);
+
+                  const tier =
+                    event.tier === "3000" ? "Tier 3" :
+                    event.tier === "2000" ? "Tier 2" : "Tier 1";
+
+                  text = event.is_gift
+                    ? `Received a gifted ${tier} subscription`
+                    : `Subscribed at ${tier}`;
+                } else if (
+                  subscriptionType === "channel.subscription.gift"
+                ) {
+                  username = event.is_anonymous
+                    ? "Anonymous"
+                    : cleanChatText(
+                        event.user_name ||
+                        event.user_login ||
+                        "Twitch viewer"
+                      ).slice(0, 80);
+
+                  const total = Number(event.total || 1);
+                  const tier =
+                    event.tier === "3000" ? "Tier 3" :
+                    event.tier === "2000" ? "Tier 2" : "Tier 1";
+
+                  text =
+                    `Gifted ${total} ${tier} subscription${total === 1 ? "" : "s"}`;
+                } else if (
+                  subscriptionType === "channel.subscription.message"
+                ) {
+                  username = cleanChatText(
+                    event.user_name ||
+                    event.user_login ||
+                    "Twitch subscriber"
+                  ).slice(0, 80);
+
+                  const months = Number(event.cumulative_months || 0);
+                  const resubMessage =
+                    cleanChatText(event.message?.text || "");
+
+                  text =
+                    `Resubscribed${months ? ` for ${months} month${months === 1 ? "" : "s"}` : ""}${resubMessage ? `: ${resubMessage}` : ""}`;
+                } else {
+                  return;
+                }
+
                 if (!text) return;
-                const incomingId = packet.metadata?.message_id || `twitch-${Date.now()}-${Math.random().toString(36).slice(2)}`;
-                setMessages((current) => current.some((item) => item.id === incomingId)
-                  ? current
-                  : [...current, {
-                      id: incomingId,
-                      platform: "Twitch",
-                      username: cleanChatText(event.chatter_user_name || event.chatter_user_login || "Twitch viewer").slice(0, 80),
-                      text,
-                    }].slice(-100));
+
+                setMessages((current) =>
+                  current.some((item) => item.id === incomingId)
+                    ? current
+                    : [
+                        ...current,
+                        {
+                          id: incomingId,
+                          platform: "Twitch",
+                          username,
+                          text,
+                        },
+                      ].slice(-100)
+                );
+
                 return;
               }
-
               if (messageType === "session_reconnect") {
                 const reconnectUrl = packet.payload?.session?.reconnect_url;
                 if (!reconnectUrl) throw new Error("Twitch reconnect URL was missing.");
@@ -2161,7 +2418,89 @@ if (data.type === "tiktok_gift") {
       closeSocket();
     };
   }, [activeChannel]);
-  useEffect(() => { const token = sessionStorage.getItem("youtube_access_token"); if (!token) return; let cancelled = false; setYoutubeConnected(true); const apiFetch = async (path, options = {}) => { const response = await fetch(`${YOUTUBE_API}${path}`, { ...options, headers: { Authorization: `Bearer ${token}`, ...(options.headers || {}) } }); if (response.status === 401) throw new Error("YouTube login expired. Connect YouTube again."); if (!response.ok) { const details = await response.text(); throw new Error(details || "YouTube request failed."); } return response.json(); }; const pollMessages = async (liveChatId) => { if (cancelled) return; try { const params = new URLSearchParams({ part: "id,snippet,authorDetails", liveChatId, maxResults: "200" }); if (youtubeNextPageTokenRef.current) params.set("pageToken", youtubeNextPageTokenRef.current); const data = await apiFetch(`/liveChat/messages?${params.toString()}`); youtubeNextPageTokenRef.current = data.nextPageToken || youtubeNextPageTokenRef.current; const incoming = (data.items || []).filter((item) => item.snippet?.hasDisplayContent).map((item) => ({ id: `youtube-${item.id}`, platform: "YouTube", username: item.authorDetails?.displayName || "YouTube viewer", text: item.snippet?.displayMessage || "" })); if (incoming.length) setMessages((current) => { const known = new Set(current.map((item) => item.id)); return [...current, ...incoming.filter((item) => !known.has(item.id))].slice(-100); }); setYoutubeStatus("Listening to YouTube live chat"); youtubePollTimerRef.current = setTimeout(() => pollMessages(liveChatId), Math.max(data.pollingIntervalMillis || 5000, 2000)); } catch (error) { setYoutubeStatus(error.message || "YouTube chat connection error"); if (!cancelled) youtubePollTimerRef.current = setTimeout(() => pollMessages(liveChatId), 10000); } }; const startYouTubeChat = async () => { try { setYoutubeStatus("Looking for an active YouTube live broadcast..."); const data = await apiFetch("/liveBroadcasts?part=snippet&broadcastStatus=active&broadcastType=all&maxResults=5"); const broadcast = (data.items || []).find((item) => item.snippet?.liveChatId); const liveChatId = broadcast?.snippet?.liveChatId; if (!liveChatId) { setYoutubeLiveChatId(""); setYoutubeStatus("Connected, but no active YouTube live chat was found. Start a YouTube live broadcast, then reconnect."); return; } setYoutubeLiveChatId(liveChatId); youtubeNextPageTokenRef.current = ""; setYoutubeStatus(`Opening YouTube chat: ${broadcast.snippet?.title || "live broadcast"}`); pollMessages(liveChatId); } catch (error) { setYoutubeConnected(false); setYoutubeStatus(error.message || "Could not connect to YouTube chat"); } }; startYouTubeChat(); return () => { cancelled = true; clearTimeout(youtubePollTimerRef.current); }; }, [youtubeConnected]);
+  useEffect(() => { const token = sessionStorage.getItem("youtube_access_token"); if (!token) return; let cancelled = false; setYoutubeConnected(true); const apiFetch = async (path, options = {}) => { const response = await fetch(`${YOUTUBE_API}${path}`, { ...options, headers: { Authorization: `Bearer ${token}`, ...(options.headers || {}) } }); if (response.status === 401) throw new Error("YouTube login expired. Connect YouTube again."); if (!response.ok) { const details = await response.text(); throw new Error(details || "YouTube request failed."); } return response.json(); }; const pollMessages = async (liveChatId) => { if (cancelled) return; try { const params = new URLSearchParams({ part: "id,snippet,authorDetails", liveChatId, maxResults: "200" }); if (youtubeNextPageTokenRef.current) params.set("pageToken", youtubeNextPageTokenRef.current); const data = await apiFetch(`/liveChat/messages?${params.toString()}`); youtubeNextPageTokenRef.current = data.nextPageToken || youtubeNextPageTokenRef.current; const incoming = (data.items || [])
+  .map((item) => {
+    const snippet = item.snippet || {};
+    const type = snippet.type || "";
+    const username =
+      item.authorDetails?.displayName || "YouTube viewer";
+
+    let text = "";
+
+    if (type === "textMessageEvent") {
+      text =
+        snippet.textMessageDetails?.messageText ||
+        snippet.displayMessage ||
+        "";
+    } else if (type === "newSponsorEvent") {
+      const level =
+        snippet.newSponsorDetails?.memberLevelName || "";
+
+      text = snippet.newSponsorDetails?.isUpgrade
+        ? `Upgraded YouTube membership${level ? ` to ${level}` : ""}`
+        : `Became a YouTube member${level ? ` at ${level}` : ""}`;
+    } else if (type === "memberMilestoneChatEvent") {
+      const details =
+        snippet.memberMilestoneChatDetails || {};
+
+      const months = Number(details.memberMonth || 0);
+      const comment = details.userComment || "";
+
+      text =
+        `Member milestone${months ? `: ${months} month${months === 1 ? "" : "s"}` : ""}${comment ? ` - ${comment}` : ""}`;
+    } else if (type === "membershipGiftingEvent") {
+      const details =
+        snippet.membershipGiftingDetails || {};
+
+      const count =
+        Number(details.giftMembershipsCount || 0);
+
+      const level =
+        details.giftMembershipsLevelName || "";
+
+      text =
+        `Gifted ${count || 1} YouTube membership${count === 1 ? "" : "s"}${level ? ` at ${level}` : ""}`;
+    } else if (type === "giftMembershipReceivedEvent") {
+      const level =
+        snippet.giftMembershipReceivedDetails?.memberLevelName || "";
+
+      text =
+        `Received a gifted YouTube membership${level ? ` at ${level}` : ""}`;
+    } else if (type === "superChatEvent") {
+      const details = snippet.superChatDetails || {};
+
+      text =
+        `Super Chat${details.amountDisplayString ? ` ${details.amountDisplayString}` : ""}${details.userComment ? `: ${details.userComment}` : ""}`;
+    } else if (type === "superStickerEvent") {
+      const details =
+        snippet.superStickerDetails || {};
+
+      const sticker =
+        details.superStickerMetadata?.altText || "";
+
+      text =
+        `Super Sticker${details.amountDisplayString ? ` ${details.amountDisplayString}` : ""}${sticker ? `: ${sticker}` : ""}`;
+    } else if (type === "giftEvent") {
+      const details = snippet.giftDetails || {};
+
+      const combo = Number(details.comboCount || 0);
+
+      text =
+        `Gift: ${details.giftName || "YouTube gift"}${combo > 1 ? ` x${combo}` : ""}`;
+    } else if (snippet.hasDisplayContent) {
+      text = snippet.displayMessage || "";
+    }
+
+    if (!text) return null;
+
+    return {
+      id: `youtube-${item.id}`,
+      platform: "YouTube",
+      username,
+      text: cleanChatText(text),
+    };
+  })
+  .filter(Boolean); if (incoming.length) setMessages((current) => { const known = new Set(current.map((item) => item.id)); return [...current, ...incoming.filter((item) => !known.has(item.id))].slice(-100); }); setYoutubeStatus("Listening to YouTube live chat"); youtubePollTimerRef.current = setTimeout(() => pollMessages(liveChatId), Math.max(data.pollingIntervalMillis || 5000, 2000)); } catch (error) { setYoutubeStatus(error.message || "YouTube chat connection error"); if (!cancelled) youtubePollTimerRef.current = setTimeout(() => pollMessages(liveChatId), 10000); } }; const startYouTubeChat = async () => { try { setYoutubeStatus("Looking for an active YouTube live broadcast..."); const data = await apiFetch("/liveBroadcasts?part=snippet&broadcastStatus=active&broadcastType=all&maxResults=5"); const broadcast = (data.items || []).find((item) => item.snippet?.liveChatId); const liveChatId = broadcast?.snippet?.liveChatId; if (!liveChatId) { setYoutubeLiveChatId(""); setYoutubeStatus("Connected, but no active YouTube live chat was found. Start a YouTube live broadcast, then reconnect."); return; } setYoutubeLiveChatId(liveChatId); youtubeNextPageTokenRef.current = ""; setYoutubeStatus(`Opening YouTube chat: ${broadcast.snippet?.title || "live broadcast"}`); pollMessages(liveChatId); } catch (error) { setYoutubeConnected(false); setYoutubeStatus(error.message || "Could not connect to YouTube chat"); } }; startYouTubeChat(); return () => { cancelled = true; clearTimeout(youtubePollTimerRef.current); }; }, [youtubeConnected]);
 
   useEffect(() => {
     if (!youtubeConnected) {
@@ -2400,7 +2739,7 @@ const sendTwitchMessage = async (textOverride) => { const text = (textOverride ?
     setFacebookStatus(data.status || "Facebook message sent.");
     return data;
   };
-  const sendTikTokMessage = async (textOverride) => { const text = (textOverride ?? chatInput).trim(); const socket = tiktokSocketRef.current; if (!text) throw new Error("Enter a TikTok message first."); if (!tiktokConnected || !socket || socket.readyState !== WebSocket.OPEN) throw new Error("TikTok is not ready to send."); socket.send(JSON.stringify({ type: "send_tiktok_message", text })); };
+
   const sendKickMessage = async (textOverride) => {
     const text = cleanChatText(textOverride ?? chatInput).trim();
 
@@ -2438,7 +2777,6 @@ const sendTwitchMessage = async (textOverride) => { const text = (textOverride ?
     try {
       if (sendTarget === "twitch") await sendTwitchMessage(text);
       if (sendTarget === "youtube") await sendYouTubeMessage(text);
-      if (sendTarget === "tiktok") await sendTikTokMessage(text);
       if (sendTarget === "facebook") await sendFacebookMessage(text);
       if (sendTarget === "kick") await sendKickMessage(text);
       if (sendTarget === "all") {
@@ -2455,17 +2793,13 @@ const sendTwitchMessage = async (textOverride) => { const text = (textOverride ?
       if (sendTarget === "kick") setKickStatus(`Send failed: ${error.message}`);
       else if (sendTarget === "facebook") setFacebookStatus(`Send failed: ${error.message}`);
       else if (sendTarget === "youtube") setYoutubeStatus(`Send failed: ${error.message}`);
-      else if (sendTarget === "tiktok") setTiktokStatus(`Send failed: ${error.message}`);
       else if (sendTarget === "all") setFacebookStatus(`Send failed: ${error.message}`);
       else setTwitchStatus(`Send failed: ${error.message}`);
     }
   };
-
-  const enabled = useMemo(() => platforms.filter((p) => p.enabled), [platforms]); const ready = enabled.length > 0 && enabled.every((p) => p.key.trim().length > 5); const update = (id, patch) => setPlatforms((items) => items.map((p) => p.id === id ? { ...p, ...patch } : p)); const finishSetup = () => { localStorage.setItem("streambridge_setup_complete", "true"); sessionStorage.setItem("streambridge_setup_complete", "true"); sessionStorage.removeItem("streambridge_setup_in_progress"); setSetupComplete(true); };
-  const canSend = Boolean(chatInput.trim()) && (
+const canSend = Boolean(chatInput.trim()) && (
     (sendTarget === "twitch" && twitchConnected && activeChannel) ||
     (sendTarget === "youtube" && youtubeConnected && youtubeLiveChatId) ||
-    (sendTarget === "tiktok" && tiktokConnected) ||
     (sendTarget === "facebook" && facebookConnected) ||
     (sendTarget === "kick" && kickConnected) ||
     (sendTarget === "all" && ((twitchConnected && activeChannel) || (youtubeConnected && youtubeLiveChatId) || facebookConnected || kickConnected))
@@ -2514,8 +2848,125 @@ const sendTwitchMessage = async (textOverride) => { const text = (textOverride ?
       </main>
     );
   }
+  if (!davabridgeAuthChecked) {
+    return (
+      <main style={{ minHeight: "100vh", display: "grid", placeItems: "center", background: "#080c18", color: "white" }}>
+        <div style={{ fontFamily: "Arial, sans-serif", fontWeight: 800 }}>
+          Loading DavaBridge...
+        </div>
+      </main>
+    );
+  }
+
+  if (!davabridgeAuthenticated) {
+    return (
+      <main style={{
+        minHeight: "100vh",
+        display: "grid",
+        placeItems: "center",
+        padding: 20,
+        boxSizing: "border-box",
+        background: "radial-gradient(circle at 50% 15%, rgba(124,58,237,.30), transparent 35%), #080c18",
+        color: "white",
+        fontFamily: "Arial, sans-serif"
+      }}>
+        <form
+          onSubmit={loginToDavaBridge}
+          style={{
+            width: "min(440px, 100%)",
+            padding: "36px 30px",
+            boxSizing: "border-box",
+            borderRadius: 26,
+            textAlign: "center",
+            background: "rgba(12,17,34,.96)",
+            border: "1px solid rgba(167,139,250,.55)",
+            boxShadow: "0 25px 80px rgba(0,0,0,.55)"
+          }}
+        >
+          <div style={{ fontSize: "2.4rem", marginBottom: 14 }}>🔐</div>
+
+          <div style={{
+            color: "#a78bfa",
+            fontWeight: 900,
+            letterSpacing: 3,
+            fontSize: ".78rem"
+          }}>
+            DAVABRIDGE
+          </div>
+
+          <h1 style={{ margin: "10px 0" }}>Welcome back</h1>
+
+          <p style={{ color: "#94a3b8", marginBottom: 24 }}>
+            Enter your password to unlock DavaBridge.
+          </p>
+
+          <label
+            htmlFor="davabridge-password"
+            style={{
+              display: "block",
+              textAlign: "left",
+              marginBottom: 7,
+              color: "#cbd5e1",
+              fontWeight: 700
+            }}
+          >
+            Password
+          </label>
+
+          <input
+            id="davabridge-password"
+            type="password"
+            autoComplete="current-password"
+            autoFocus
+            value={davabridgePassword}
+            onChange={(event) => setDavabridgePassword(event.target.value)}
+            style={{
+              width: "100%",
+              boxSizing: "border-box",
+              padding: "14px",
+              borderRadius: 12,
+              border: "1px solid rgba(167,139,250,.45)",
+              background: "#070d1b",
+              color: "white",
+              fontSize: "1rem"
+            }}
+          />
+
+          {davabridgeLoginError && (
+            <div style={{
+              marginTop: 12,
+              color: "#fca5a5",
+              fontSize: ".9rem"
+            }}>
+              {davabridgeLoginError}
+            </div>
+          )}
+
+          <button
+            type="submit"
+            disabled={!davabridgePassword || davabridgeLoginBusy}
+            style={{
+              width: "100%",
+              marginTop: 20,
+              padding: "15px",
+              border: 0,
+              borderRadius: 13,
+              background: "#7c3aed",
+              color: "white",
+              fontWeight: 900,
+              cursor: davabridgeLoginBusy ? "wait" : "pointer",
+              opacity: !davabridgePassword || davabridgeLoginBusy ? .6 : 1
+            }}
+          >
+            {davabridgeLoginBusy ? "UNLOCKING..." : "UNLOCK DAVABRIDGE"}
+          </button>
+        </form>
+      </main>
+    );
+  }
+
   if (!startupFinished) {
-    return <StartupScreen onContinue={() => setStartupFinished(true)} onSkipSetup={() => { localStorage.setItem("streambridge_setup_complete", "true"); sessionStorage.setItem("streambridge_setup_complete", "true"); sessionStorage.removeItem("streambridge_setup_in_progress"); setStartupFinished(true); setSetupComplete(true); }} />;
+    return <StartupScreen onContinue={() => setStartupFinished(true)} onSkipSetup={() => { localStorage.setItem("davabridge_setup_complete", "true"); sessionStorage.setItem("davabridge_setup_complete", "true"); sessionStorage.removeItem("davabridge_setup_in_progress"); setStartupFinished(true); setSetupComplete(true); }} />;
   }
 
   if (!ageVerified) return (
@@ -2531,7 +2982,7 @@ const sendTwitchMessage = async (textOverride) => { const text = (textOverride ?
           <span>I confirm that I am 18 or over. I understand that DavaBridge is an 18+ service only, and I agree to the Terms of Use and Privacy Notice.</span>
         </label>
         <p style={{ color: "#94a3b8", lineHeight: 1.5, margin: "0 auto 14px", maxWidth: 440, fontSize: ".82rem" }}>By continuing, you confirm that you meet the 18+ age requirement.</p>
-        <button type="button" disabled={!ageAgreementChecked} onClick={() => { if (!ageAgreementChecked) return; localStorage.setItem("streambridge_age_verified", "true"); setAgeVerified(true); }} style={{ width: "100%", border: 0, borderRadius: 14, padding: "16px 18px", color: "white", fontSize: "1rem", fontWeight: 900, cursor: ageAgreementChecked ? "pointer" : "not-allowed", background: ageAgreementChecked ? "linear-gradient(135deg, #7c3aed, #2563eb)" : "#475569", opacity: ageAgreementChecked ? 1 : 0.6, boxShadow: ageAgreementChecked ? "0 10px 30px rgba(124,58,237,.35)" : "none" }}>I am 18 or over</button>
+        <button type="button" disabled={!ageAgreementChecked} onClick={() => { if (!ageAgreementChecked) return; localStorage.setItem("davabridge_age_verified", "true"); setAgeVerified(true); }} style={{ width: "100%", border: 0, borderRadius: 14, padding: "16px 18px", color: "white", fontSize: "1rem", fontWeight: 900, cursor: ageAgreementChecked ? "pointer" : "not-allowed", background: ageAgreementChecked ? "linear-gradient(135deg, #7c3aed, #2563eb)" : "#475569", opacity: ageAgreementChecked ? 1 : 0.6, boxShadow: ageAgreementChecked ? "0 10px 30px rgba(124,58,237,.35)" : "none" }}>I am 18 or over</button>
         <button type="button" onClick={() => { window.location.href = "about:blank"; }} style={{ width: "100%", marginTop: 11, borderRadius: 14, padding: "14px 18px", color: "#cbd5e1", fontSize: ".95rem", fontWeight: 700, cursor: "pointer", background: "rgba(255,255,255,.04)", border: "1px solid rgba(148,163,184,.25)" }}>I am under 18</button>
         <div style={{ height: 1, background: "rgba(148,163,184,.15)", margin: "26px 0 20px" }} />
         <p style={{ color: "#64748b", fontSize: ".78rem", lineHeight: 1.5, margin: "0 0 16px" }}>Your 18+ confirmation is remembered on this device.</p>
@@ -2548,9 +2999,9 @@ const sendTwitchMessage = async (textOverride) => { const text = (textOverride ?
     const youtubeAuthorised = Boolean(sessionStorage.getItem("youtube_access_token"));
 
     const completeSetup = (openChat = true) => {
-      localStorage.setItem("streambridge_setup_complete", "true");
-      sessionStorage.setItem("streambridge_setup_complete", "true");
-      sessionStorage.removeItem("streambridge_setup_in_progress");
+      localStorage.setItem("davabridge_setup_complete", "true");
+      sessionStorage.setItem("davabridge_setup_complete", "true");
+      sessionStorage.removeItem("davabridge_setup_in_progress");
       setSetupComplete(true);
       setShowLiveChat(openChat);
     };
@@ -2606,18 +3057,18 @@ const sendTwitchMessage = async (textOverride) => { const text = (textOverride ?
                 )}
                 {twitchAuthorised && <div style={{ color: "#94a3b8", fontSize: ".78rem", marginTop: 7 }}>{twitchStatus}</div>}
               </div>
-              {twitchAuthorised ? <div style={badge(true)}>CONNECTED</div> : <button type="button" onClick={connectTwitch} style={connectionButton}>CONNECT</button>}
+              {twitchAuthorised ? <button type="button" onClick={disconnectTwitch} style={connectionButton}>DISCONNECT</button> : <button type="button" onClick={connectTwitch} style={connectionButton}>CONNECT</button>}
             </article>
 
             <article style={platformCard}>
               <div><strong style={{ fontSize: "1.08rem" }}>YouTube</strong><div style={{ color: "#94a3b8", fontSize: ".86rem", marginTop: 5 }}>Send and receive YouTube live chat</div></div>
-              {youtubeAuthorised ? <div style={badge(true)}>CONNECTED</div> : <button type="button" onClick={connectYouTube} style={connectionButton}>CONNECT</button>}
+              {youtubeAuthorised ? <button type="button" onClick={disconnectYouTube} style={connectionButton}>DISCONNECT</button> : <button type="button" onClick={connectYouTube} style={connectionButton}>CONNECT</button>}
             </article>
 
             <article style={platformCard}>
               <div style={{ flex: "1 1 260px" }}>
                 <strong style={{ fontSize: "1.08rem" }}>TikTok</strong>
-                <div style={{ color: "#94a3b8", fontSize: ".86rem", marginTop: 5 }}>Receive TikTok live messages</div>
+                <div style={{ color: "#94a3b8", fontSize: ".86rem", marginTop: 5 }}>Receive TikTok LIVE messages (replies not currently available)</div>
                 
                 <div style={{ color: "#94a3b8", fontSize: ".78rem", marginTop: 7 }}>{tiktokStatus}</div>
               </div>
@@ -2627,24 +3078,24 @@ const sendTwitchMessage = async (textOverride) => { const text = (textOverride ?
             <article style={platformCard}>
   <div>
     <strong style={{ fontSize: "1.08rem" }}>Facebook Live / Meta</strong>
-    <div style={{ color: "#94a3b8", fontSize: ".86rem", marginTop: 5 }}>Connect Facebook Live</div>
+    <div style={{ color: "#94a3b8", fontSize: ".86rem", marginTop: 5 }}>Send and receive Facebook Live chat in Combined Chat</div>
     <div style={{ color: "#94a3b8", fontSize: ".78rem", marginTop: 7 }}>{facebookStatus}</div>
   </div>
-  {facebookConnected ? <div style={badge(true)}>CONNECTED</div> : <button type="button" onClick={connectFacebook} style={connectionButton}>CONNECT</button>}
+  {facebookConnected ? <button type="button" onClick={disconnectFacebook} style={connectionButton}>DISCONNECT</button> : <button type="button" onClick={connectFacebook} style={connectionButton}>CONNECT</button>}
 </article>
 
 <article style={platformCard}>
   <div>
     <strong style={{ fontSize: "1.08rem" }}>Kick</strong>
     <div style={{ color: "#94a3b8", fontSize: ".86rem", marginTop: 5 }}>
-      Send and receive Kick chat
+      Send and receive Kick chat in Combined Chat in Combined Chat
     </div>
     <div style={{ color: "#94a3b8", fontSize: ".78rem", marginTop: 7 }}>
       {kickStatus}
     </div>
   </div>
   {kickConnected
-    ? <div style={badge(true)}>CONNECTED</div>
+    ? <button type="button" onClick={disconnectKick} style={connectionButton}>DISCONNECT</button>
     : <button type="button" onClick={connectKick} style={connectionButton}>CONNECT</button>}
 </article>
 
@@ -2662,7 +3113,7 @@ const sendTwitchMessage = async (textOverride) => { const text = (textOverride ?
   </div>
 
   {mixcloudConnected
-    ? <div style={badge(true)}>CONNECTED</div>
+    ? <button type="button" onClick={disconnectMixcloud} style={connectionButton}>DISCONNECT</button>
     : (
       <button
         type="button"
@@ -2685,58 +3136,7 @@ const sendTwitchMessage = async (textOverride) => { const text = (textOverride ?
     );
   }
 
-  const offlineTestIndexRef = useRef(0);
-
-  const addOfflineTestMessage = () => {
-    const tests = [
-      {
-        platform: "TikTok",
-        username: "BumbleSquat36",
-        text: "Great stream tonight!"
-      },
-      {
-        platform: "TikTok",
-        username: "Mark",
-        text: "Joined the LIVE"
-      },
-      {
-        platform: "TikTok",
-        username: "Sarah",
-        text: "Followed the LIVE"
-      },
-      {
-        platform: "TikTok",
-        username: "DJJack36",
-        text: "Sent 20 likes. Total: 20"
-      },
-      {
-        platform: "TikTok",
-        username: "Alex",
-        text: "Sent Rose x3"
-      },
-      {
-        platform: "Twitch",
-        username: "mark_1980",
-        text: "What tune is this?"
-      }
-    ];
-
-    const test =
-      tests[offlineTestIndexRef.current % tests.length];
-
-    offlineTestIndexRef.current += 1;
-
-    setMessages((current) => [
-      ...current,
-      {
-        ...test,
-        id: `offline-test-${Date.now()}-${offlineTestIndexRef.current}`,
-        testMessage: true
-      }
-    ].slice(-100));
-  };
-
-  if (showLiveChat) return <LiveChatScreen t={t} messages={messages} onBack={() => setShowLiveChat(false)} messageText={chatInput} setMessageText={setChatInput} onSend={sendSelectedMessage} canSend={canSend} twitchStatus={twitchStatus} youtubeStatus={youtubeStatus} tiktokStatus={tiktokStatus} facebookStatus={facebookStatus} kickStatus={kickStatus} mixcloudStatus={mixcloudStatus} twitchConnected={twitchConnected} youtubeConnected={youtubeConnected} facebookConnected={facebookConnected} kickConnected={kickConnected} mixcloudConnected={mixcloudConnected} twitchViewers={twitchViewers} youtubeViewers={youtubeViewers} facebookViewers={facebookViewers} kickViewers={kickViewers} mixcloudViewers={mixcloudViewers} tiktokViewers={tiktokViewers} tiktokLikes={tiktokLikes} sendTarget={sendTarget} setSendTarget={setSendTarget} tiktokConnected={tiktokConnected} accentColor={accentColor} theme={theme} largeText={largeText} highContrast={highContrast} announceMessages={announceMessages} selectedVoiceName={selectedVoiceName} chatBackground={chatBackground} onChatBackgroundChange={onChatBackgroundChange} onClearChatBackground={clearChatBackground} twitchMessageColor={twitchMessageColor} youtubeMessageColor={youtubeMessageColor} tiktokMessageColor={tiktokMessageColor} messageBackgroundColor={messageBackgroundColor} messageTextColor={messageTextColor} giftAlert={giftAlert} onOfflineTestMessage={addOfflineTestMessage} />;
+  if (showLiveChat) return <>{showVideoStudio && <VideoStudio />}<LiveChatScreen t={t} messages={messages} onBack={() => setShowLiveChat(false)} messageText={chatInput} setMessageText={setChatInput} onSend={sendSelectedMessage} canSend={canSend} twitchStatus={twitchStatus} youtubeStatus={youtubeStatus} tiktokStatus={tiktokStatus} facebookStatus={facebookStatus} kickStatus={kickStatus} mixcloudStatus={mixcloudStatus} twitchConnected={twitchConnected} youtubeConnected={youtubeConnected} facebookConnected={facebookConnected} kickConnected={kickConnected} mixcloudConnected={mixcloudConnected} twitchViewers={twitchViewers} youtubeViewers={youtubeViewers} facebookViewers={facebookViewers} kickViewers={kickViewers} mixcloudViewers={mixcloudViewers} tiktokViewers={tiktokViewers} tiktokLikes={tiktokLikes} sendTarget={sendTarget} setSendTarget={setSendTarget} tiktokConnected={tiktokConnected} accentColor={accentColor} theme={theme} largeText={largeText} highContrast={highContrast} announceMessages={announceMessages} selectedVoiceName={selectedVoiceName} chatBackground={chatBackground} onChatBackgroundChange={onChatBackgroundChange} onClearChatBackground={clearChatBackground} twitchMessageColor={twitchMessageColor} youtubeMessageColor={youtubeMessageColor} tiktokMessageColor={tiktokMessageColor} kickMessageColor={kickMessageColor} facebookMessageColor={facebookMessageColor} messageBackgroundColor={messageBackgroundColor} messageTextColor={messageTextColor} giftAlert={giftAlert} chatFilterEnabled={chatFilterEnabled} animationsEnabled={animationsEnabled} /></>;
 
   const startProCheckout = async () => {
   try {
@@ -2771,24 +3171,24 @@ const connectAll = async () => {
       localStorage.getItem("tiktok_username") || "";
 
     const twitchConfigured =
-      localStorage.getItem("streambridge_twitch_configured") === "true" ||
+      localStorage.getItem("davabridge_twitch_configured") === "true" ||
       Boolean(twitchToken) ||
       Boolean(activeChannel);
 
     const youtubeConfigured =
-      localStorage.getItem("streambridge_youtube_configured") === "true" ||
+      localStorage.getItem("davabridge_youtube_configured") === "true" ||
       Boolean(youtubeToken);
 
     const facebookConfigured =
-      localStorage.getItem("streambridge_facebook_configured") === "true" ||
+      localStorage.getItem("davabridge_facebook_configured") === "true" ||
       facebookConnected;
 
     const kickConfigured =
-      localStorage.getItem("streambridge_kick_configured") === "true" ||
+      localStorage.getItem("davabridge_kick_configured") === "true" ||
       kickConnected;
 
     const mixcloudConfigured =
-      localStorage.getItem("streambridge_mixcloud_configured") === "true" ||
+      localStorage.getItem("davabridge_mixcloud_configured") === "true" ||
       mixcloudConnected;
 
     const tiktokConfigured =
@@ -2906,7 +3306,6 @@ const connectAll = async () => {
               : [];
 
             setFacebookConnected(connected);
-            setFacebookPages(pages);
 
             setFacebookStatus(
               connected
@@ -2938,14 +3337,14 @@ const connectAll = async () => {
     setShowLiveChat(true);
   };
   const openConnections = () => {
-    localStorage.removeItem("streambridge_setup_complete");
-    sessionStorage.removeItem("streambridge_setup_complete");
-    sessionStorage.setItem("streambridge_setup_in_progress", "true");
+    localStorage.removeItem("davabridge_setup_complete");
+    sessionStorage.removeItem("davabridge_setup_complete");
+    sessionStorage.setItem("davabridge_setup_in_progress", "true");
     setSetupComplete(false);
     setShowLiveChat(false);
   };
 const homeCard = {
-    width: "min(920px, 100%)",
+    width: "min(1200px, 100%)",
     border: `1px solid ${lighterAccent}88`,
     borderRadius: 28,
     padding: "clamp(22px, 5vw, 46px)",
@@ -2983,7 +3382,9 @@ const homeCard = {
       fontSize: largeText ? "125%" : "100%",
     }}>
       <section style={homeCard}>
-        <header style={{ textAlign: "center", marginBottom: 30 }}>
+        <button type="button" onClick={() => setShowVideoStudio(!showVideoStudio)} style={{ width: "100%", padding: 16, marginBottom: 16, background: "#ea580c", color: "white", border: 0, borderRadius: 12, cursor: "pointer" }}>{showVideoStudio ? "CLOSE VIDEO STUDIO" : "VIDEO SETUP"}</button>
+        {showVideoStudio && <VideoStudio />}
+        <header style={{ textAlign: "center", marginBottom: 30, display: "flex", flexDirection: "column", alignItems: "center", gap: 10 }}>
           <img
             src="/davabridge-icon.png"
             alt="DavaBridge"
@@ -2992,11 +3393,11 @@ const homeCard = {
           <p style={{ margin: "0 0 10px", color: lighterAccent, fontWeight: 900, letterSpacing: 4, fontSize: ".78rem" }}>
             DAVABRIDGE
           </p>
-          <h1 style={{ margin: "0 0 12px", fontSize: "clamp(2.25rem, 8vw, 4.5rem)", lineHeight: 1.02 }}>
+          <h1 style={{ margin: "0 0 12px", fontSize: "clamp(1.8rem, 5vw, 3rem)", lineHeight: 1.2 }}>
             All your chats. One place.
           </h1>
-          <p style={{ margin: "0 auto", maxWidth: 620, color: theme === "light" ? "#475569" : "#b8c5db", lineHeight: 1.65, fontSize: "1.05rem" }}>
-            {t("homeSubtitle")}
+          <p style={{ margin: "0 auto", maxWidth: 520, textAlign: "center", color: theme === "light" ? "#475569" : "#b8c5db", lineHeight: 1.65, fontSize: "1.05rem" }}>
+            Connect your platforms and bring your communities together.
           </p>
         </header>
 
@@ -3017,11 +3418,148 @@ const homeCard = {
             UPGRADE TO PRO - £4.99/MONTH
           </button>
         </section>
+
         <details style={{ border: "1px solid rgba(148,163,184,.22)", borderRadius: 18, background: "rgba(15,23,42,.66)", overflow: "hidden" }}>
           <summary style={{ padding: "17px 20px", cursor: "pointer", fontWeight: 900, listStylePosition: "inside" }}>
             {t("settingsAppearance")}
           </summary>
           <div style={{ padding: "0 20px 22px", display: "grid", gap: 18 }}>
+<button type="button" onClick={async () => {
+              try {
+                const response = await fetch("/api/auth/logout", {
+                  method: "POST",
+                  credentials: "same-origin"
+                });
+                if (!response.ok) throw new Error("Logout failed");
+                setDavabridgeAuthenticated(false);
+                setShowLiveChat(false);
+                setDavabridgePassword("");
+                window.location.reload();
+              } catch {
+                alert("Could not log out. Please try again.");
+              }
+            }} style={{ ...secondaryButtonStyle, width: "100%", marginBottom: 16 }}>
+              LOG OUT
+            </button>
+
+<details style={{ marginBottom: 18, padding: 20, borderRadius: 18, background: "rgba(15,23,42,.66)", border: "1px solid rgba(148,163,184,.22)" }}>
+          <summary style={{ cursor: "pointer", fontWeight: 900 }}>
+
+            Social Posting
+          </summary>
+          <div style={{ paddingTop: 18 }}>
+            <p>Create posts for your connected platforms.</p>
+            <textarea
+              aria-label="Social post message"
+              placeholder="What would you like to share?"
+              style={{
+                width: "100%",
+                minHeight: 120,
+                padding: 22,
+                borderRadius: 18,
+                boxSizing: "border-box",
+                resize: "vertical",
+                background: socialBackground
+                  ? `linear-gradient(rgba(11,16,32,.65), rgba(11,16,32,.75)), url(${socialBackground}) center / cover`
+                  : "#111831",
+                color: "#ffffff",
+                fontSize: "1.1rem",
+                lineHeight: 1.7,
+                border: "2px solid #60a5fa"
+              }}
+            />
+            <div style={{ marginTop: 14 }}>
+              <label>
+                <strong>Add photos or videos</strong>
+                <input
+                  type="file"
+                  accept="image/*,video/*"
+                  multiple
+                  style={{ display: "block", marginTop: 8 }}
+                />
+              </label>
+              <p style={{ fontSize: ".85rem", color: "#cbd5e1" }}>
+                Preview only. Media will not be uploaded or published yet.
+              </p>
+            </div>
+<fieldset style={{ marginTop: 16, borderRadius: 12, padding: 14, border: "1px solid #64748b" }}>
+              <legend style={{ fontWeight: 900 }}>Choose platforms</legend>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 14 }}>
+                {["Twitch", "YouTube", "TikTok", "Facebook", "Kick", "Mixcloud"].map((platform) => (
+                  <label key={platform} style={{ display: "flex", alignItems: "center", gap: 10, padding: "13px 18px", border: "1px solid #60a5fa", borderRadius: 12, cursor: "pointer", background: "linear-gradient(180deg, #60a5fa 0%, #2563eb 55%, #1d4ed8 100%)", color: "#ffffff", minWidth: 120, fontWeight: 900, boxShadow: "inset 0 2px 2px rgba(255,255,255,.45), 0 5px 0 #1e3a8a, 0 8px 16px rgba(0,0,0,.35)" }}>
+                    <input type="checkbox" name="socialPostingPlatform" value={platform} onChange={(e) => { const label = e.currentTarget.closest("label"); if (label) { label.title = e.target.checked ? "Selected for preview" : "Not selected"; label.style.background = e.target.checked ? "linear-gradient(180deg, #4ade80, #16a34a, #15803d)" : "linear-gradient(180deg, #60a5fa 0%, #2563eb 55%, #1d4ed8 100%)"; label.style.borderColor = e.target.checked ? "#4ade80" : "#60a5fa"; label.style.boxShadow = e.target.checked ? "inset 0 2px 2px rgba(255,255,255,.35), 0 5px 0 #166534, 0 8px 16px rgba(0,0,0,.35)" : "inset 0 2px 2px rgba(255,255,255,.45), 0 5px 0 #1e3a8a, 0 8px 16px rgba(0,0,0,.35)"; } }} />
+                    {platform} ({
+                      {
+                        Twitch: twitchConnected,
+                        YouTube: youtubeConnected,
+                        TikTok: tiktokConnected,
+                        Facebook: facebookConnected,
+                        Kick: kickConnected,
+                        Mixcloud: mixcloudConnected
+                      }[platform] ? "Chat connected" : "Chat offline"
+                    })
+                  </label>
+                ))}
+              </div>
+              <p style={{ fontSize: ".85rem", color: "#cbd5e1" }}>
+                Preview only. Platform publishing permissions are not connected yet.
+              </p>
+            </fieldset>
+            <button type="button" style={{ width: "100%", display: "block",  ...themedButtonStyle, marginTop: 12 }} onClick={(event) => {
+  const panel = event.currentTarget.closest("details");
+  const message = panel.querySelector("textarea")?.value.trim() || "";
+  const platforms = Array.from(
+    panel.querySelectorAll('input[name="socialPostingPlatform"]:checked')
+  ).map((input) => input.value);
+
+  if (!message) {
+    alert("Please write a message first.");
+    return;
+  }
+
+  if (!platforms.length) {
+    alert("Please select at least one platform.");
+    return;
+  }
+
+  const files = Array.from(
+    panel.querySelector('input[type="file"]')?.files || []
+  ).map((file) => file.name);
+
+  let preview = panel.querySelector('[data-social-preview]');
+
+  if (!preview) {
+    preview = document.createElement("div");
+    preview.setAttribute("data-social-preview", "true");
+    preview.style.cssText =
+      "margin-top:18px;padding:20px;border-radius:16px;" +
+      "border:1px solid #60a5fa;background:#0f172a;color:white;" +
+      "white-space:pre-wrap;overflow-wrap:anywhere";
+
+    event.currentTarget.after(preview);
+  }
+
+  preview.textContent =
+    "POST PREVIEW\n\n" +
+    message +
+    "\n\nPlatforms: " + platforms.join(", ") +
+    "\n\nMedia: " + (files.join(", ") || "None") +
+    "\n\nPreview only. Nothing has been published.";
+}}>
+              PREVIEW POST
+            </button>
+            <button type="button" style={{ ...secondaryButtonStyle, marginTop: 12, width: "100%", display: "block" }} onClick={(event) => {
+              const panel = event.currentTarget.closest("details");
+              panel?.querySelector("[data-social-preview]")?.remove();
+              panel?.querySelectorAll('input[name="socialPostingPlatform"]:checked').forEach((input) => {
+                input.click();
+              });
+            }}>
+              CLEAR SELECTION
+            </button>
+          </div>
+        </details>
+
             <div style={{ display: "flex", gap: 14, alignItems: "center", flexWrap: "wrap" }}>
               <label>
                 <b>{t("language")} </b>
@@ -3038,6 +3576,18 @@ const homeCard = {
                 </select>
               </label>
 
+              <label style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 900 }}>
+                <input
+                  type="checkbox"
+                  checked={animationsEnabled}
+                  onChange={(event) => {
+                    setAnimationsEnabled(event.target.checked);
+                    localStorage.setItem("davabridge_animations_enabled", String(event.target.checked));
+                  }}
+                />
+                Animations ON/OFF
+              </label>
+
               <label><b>Theme </b>
                 <select value={theme} onChange={(event) => changeTheme(event.target.value)}>
                   <option value="dark">Dark</option>
@@ -3049,7 +3599,7 @@ const homeCard = {
                 </select>
               </label>
               <label><b>Pick your colour </b>
-                <input type="color" value={accentColor} onChange={(event) => { setAccentColor(event.target.value); localStorage.setItem("streambridge_accent", event.target.value); }} />
+                <input type="color" value={accentColor} onChange={(event) => { setAccentColor(event.target.value); localStorage.setItem("davabridge_accent", event.target.value); }} />
               </label>
               <label style={{ ...themedButtonStyle, display: "inline-block" }}>
                 Add app background
@@ -3058,11 +3608,14 @@ const homeCard = {
               {appBackground && <button type="button" onClick={clearAppBackground} style={secondaryButtonStyle}>Remove app background</button>}
             </div>
 
-            <fieldset style={{ borderRadius: 14, border: `1px solid ${accentColor}66`, padding: 16 }}>
-              <legend><b>Accessibility</b></legend>
-              <label><input type="checkbox" checked={largeText} onChange={(event) => { setLargeText(event.target.checked); localStorage.setItem("streambridge_large_text", String(event.target.checked)); }} /> Large text</label><br />
-              <label><input type="checkbox" checked={highContrast} onChange={(event) => { setHighContrast(event.target.checked); localStorage.setItem("streambridge_high_contrast", String(event.target.checked)); }} /> High contrast</label><br />
-              <label><input type="checkbox" checked={announceMessages} onChange={(event) => { setAnnounceMessages(event.target.checked); localStorage.setItem("streambridge_announce_messages", String(event.target.checked)); }} /> Read new chat messages aloud and listen for "Repeat"</label><br />
+            <details><summary style={{ cursor: "pointer", fontWeight: 900, padding: "12px 4px" }}>Accessibility</summary><fieldset style={{ borderRadius: 14, border: `1px solid ${accentColor}66`, padding: 16 }}>
+              <label><input type="checkbox" checked={largeText} onChange={(event) => { setLargeText(event.target.checked); localStorage.setItem("davabridge_large_text", String(event.target.checked)); }} /> Large text</label><br />
+              <label><input type="checkbox" checked={highContrast} onChange={(event) => { setHighContrast(event.target.checked); localStorage.setItem("davabridge_high_contrast", String(event.target.checked)); }} /> High contrast</label><br />
+
+                <label><input type="checkbox" checked={chatFilterEnabled} onChange={(event) => {
+                  setChatFilterEnabled(event.target.checked);
+                  localStorage.setItem("davabridge_chat_filter", String(event.target.checked));
+                }} /> Filter foul and abusive chat messages</label><br />              <label><input type="checkbox" checked={announceMessages} onChange={(event) => { setAnnounceMessages(event.target.checked); localStorage.setItem("davabridge_announce_messages", String(event.target.checked)); }} /> Read new chat messages aloud and listen for "Repeat"</label><br />
               <label style={{ display: "inline-flex", gap: 8, alignItems: "center", flexWrap: "wrap", margin: "10px 0" }}>
                 <b>Reading voice</b>
                 <select
@@ -3106,36 +3659,27 @@ const homeCard = {
                 Say "Repeat" to hear the latest message again. New messages wait and catch up afterwards.
               </small>
               <label><input type="checkbox" checked={uiSoundsEnabled} onChange={(event) => { setUiSoundsEnabled(event.target.checked); localStorage.setItem("davabridge_ui_sounds", String(event.target.checked)); }} /> UI Sounds (button clicks)</label><br />
-            </fieldset>
+            </fieldset></details>
 
-            <fieldset style={{ borderRadius: 14, border: `1px solid ${accentColor}66`, padding: 16 }}>
-              <legend><b>Chat colours</b></legend>
+            <details><summary style={{ cursor: "pointer", fontWeight: 900, padding: "12px 4px" }}>Chat colours</summary><fieldset style={{ borderRadius: 14, border: `1px solid ${accentColor}66`, padding: 16 }}>
               <div style={{ display: "flex", gap: 16, flexWrap: "wrap", alignItems: "center" }}>
-                <label>Twitch <input type="color" value={twitchMessageColor} onChange={(event) => { setTwitchMessageColor(event.target.value); localStorage.setItem("streambridge_twitch_message_color", event.target.value); }} /></label>
-                <label>YouTube <input type="color" value={youtubeMessageColor} onChange={(event) => { setYoutubeMessageColor(event.target.value); localStorage.setItem("streambridge_youtube_message_color", event.target.value); }} /></label>
-                <label>TikTok <input type="color" value={tiktokMessageColor} onChange={(event) => { setTiktokMessageColor(event.target.value); localStorage.setItem("streambridge_tiktok_message_color", event.target.value); }} /></label>
-                <label>Message box <input type="color" value={messageBackgroundColor} onChange={(event) => { setMessageBackgroundColor(event.target.value); localStorage.setItem("streambridge_message_background_color", event.target.value); }} /></label>
-                <label>Message text <input type="color" value={messageTextColor} onChange={(event) => { setMessageTextColor(event.target.value); localStorage.setItem("streambridge_message_text_color", event.target.value); }} /></label>
+                <label>Twitch <input type="color" value={twitchMessageColor} onChange={(event) => { setTwitchMessageColor(event.target.value); localStorage.setItem("davabridge_twitch_message_color", event.target.value); }} /></label>
+                <label>YouTube <input type="color" value={youtubeMessageColor} onChange={(event) => { setYoutubeMessageColor(event.target.value); localStorage.setItem("davabridge_youtube_message_color", event.target.value); }} /></label>
+                <label>Facebook <input type="color" value={facebookMessageColor} onChange={(event) => { setFacebookMessageColor(event.target.value); localStorage.setItem("davabridge_facebook_message_color", event.target.value); }} /></label>
+                <label>Kick <input type="color" value={kickMessageColor} onChange={(event) => { setKickMessageColor(event.target.value); localStorage.setItem("davabridge_kick_message_color", event.target.value); }} /></label>
+                <label>TikTok <input type="color" value={tiktokMessageColor} onChange={(event) => { setTiktokMessageColor(event.target.value); localStorage.setItem("davabridge_tiktok_message_color", event.target.value); }} /></label>
+                <label>Message box <input type="color" value={messageBackgroundColor} onChange={(event) => { setMessageBackgroundColor(event.target.value); localStorage.setItem("davabridge_message_background_color", event.target.value); }} /></label>
+                <label>Message text <input type="color" value={messageTextColor} onChange={(event) => { setMessageTextColor(event.target.value); localStorage.setItem("davabridge_message_text_color", event.target.value); }} /></label>
               </div>
-            </fieldset>
+            </fieldset></details>
 
-            <fieldset style={{
+            <details><summary style={{ cursor: "pointer", fontWeight: 900, padding: "12px 4px" }}>Gift Sound Mixer - PRO</summary><fieldset style={{
               borderRadius: 18,
               border: `1px solid ${accentColor}88`,
               padding: 18,
               background: "linear-gradient(145deg, rgba(20,30,55,.82), rgba(7,12,26,.92))",
               boxShadow: "inset 0 1px 0 rgba(255,255,255,.08)"
             }}>
-              <legend>
-                <b>Gift Sound Mixer</b>
-                <span style={{
-                  marginLeft: 8,
-                  color: "#facc15",
-                  fontSize: ".76rem"
-                }}>
-                  PRO
-                </span>
-              </legend>
 
               <div style={{ display: "grid", gap: 16 }}>
                 <label style={{ display: "grid", gap: 7 }}>
@@ -3147,7 +3691,7 @@ const homeCard = {
                       const value = event.target.value;
                       setGiftSoundPreset(value);
                       localStorage.setItem(
-                        "streambridge_gift_sound_preset",
+                        "davabridge_gift_sound_preset",
                         value
                       );
                     }}
@@ -3214,7 +3758,7 @@ const homeCard = {
                       const value = Number(event.target.value);
                       setGiftAlertVolume(value);
                       localStorage.setItem(
-                        "streambridge_gift_alert_volume",
+                        "davabridge_gift_alert_volume",
                         String(value)
                       );
                     }}
@@ -3235,7 +3779,7 @@ const homeCard = {
                       const value = Number(event.target.value);
                       setGiftSoundStart(value);
                       localStorage.setItem(
-                        "streambridge_gift_sound_start",
+                        "davabridge_gift_sound_start",
                         String(value)
                       );
                     }}
@@ -3256,7 +3800,7 @@ const homeCard = {
                       const value = Number(event.target.value);
                       setGiftSoundFadeIn(value);
                       localStorage.setItem(
-                        "streambridge_gift_sound_fade_in",
+                        "davabridge_gift_sound_fade_in",
                         String(value)
                       );
                     }}
@@ -3277,7 +3821,7 @@ const homeCard = {
                       const value = Number(event.target.value);
                       setGiftSoundFadeOut(value);
                       localStorage.setItem(
-                        "streambridge_gift_sound_fade_out",
+                        "davabridge_gift_sound_fade_out",
                         String(value)
                       );
                     }}
@@ -3295,7 +3839,11 @@ const homeCard = {
                         "davabridge_gift_alerts_enabled",
                         String(event.target.checked)
                       );
-                      if (!event.target.checked) setGiftAlert(null);
+                      if (!event.target.checked) {
+  setGiftAlert(null);
+  clearTimeout(giftAlertTimerRef.current);
+  stopGiftAlertSound();
+}
                     }}
                   />
                   Gift Alerts ON/OFF
@@ -3312,7 +3860,7 @@ const homeCard = {
                     onChange={(event) => {
                       setGiftSoundMuted(event.target.checked);
                       localStorage.setItem(
-                        "streambridge_gift_sound_muted",
+                        "davabridge_gift_sound_muted",
                         String(event.target.checked)
                       );
                     }}
@@ -3326,37 +3874,7 @@ const homeCard = {
                   gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
                   gap: 10
                 }}>
-                  <button
-                    type="button"
-                    onClick={() => playGiftAlertSound()}
-                    style={secondaryButtonStyle}
-                  >
-                    PREVIEW SOUND
-                  </button>
 
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setShowLiveChat(true);
-
-                      window.setTimeout(() => {
-                        showGiftAlert({
-                          username: "DavaBridge Test",
-                          giftName: "Universe",
-                          count: 1,
-                          image: ""
-                        });
-
-
-                      }, 150);
-                    }}
-                    style={{
-                      ...themedButtonStyle,
-                      width: "100%"
-                    }}
-                  >
-                    TEST FULL GIFT ALERT
-                  </button>
                 </div>
 
                 <button
@@ -3375,12 +3893,10 @@ const homeCard = {
                   fontSize: ".82rem",
                   lineHeight: 1.5
                 }}>
-                  Preview Sound plays only the selected sound. Test Full
-                  Gift Alert opens Combined Chat and runs the complete
-                  five-second gift animation behind the chat messages.
+                  Choose your gift alert sound and adjust the settings above.
                 </div>
               </div>
-            </fieldset>
+            </fieldset></details>
             <button type="button" onClick={openConnections} style={secondaryButtonStyle}>MANAGE PLATFORM CONNECTIONS</button>
           </div>
         </details>
@@ -3388,96 +3904,3 @@ const homeCard = {
     </main>
   );
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

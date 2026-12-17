@@ -1,12 +1,35 @@
 import "dotenv/config";
 import express from "express";
 import Stripe from "stripe";
+import pg from "pg";
+
+const databasePool = process.env.DATABASE_URL
+  ? new pg.Pool({
+      connectionString: process.env.DATABASE_URL,
+      max: 5,
+      connectionTimeoutMillis: 5000
+    })
+  : null;
+
+if (databasePool) {
+  databasePool.on("error", (error) => {
+    console.error("PostgreSQL idle connection error:", error.message);
+  });
+}
 import { createServer } from "node:http";
 import crypto from "node:crypto";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { WebSocketServer, WebSocket } from "ws";
 import { TikTokLiveConnection, WebcastEvent, SignConfig } from "tiktok-live-connector";
+
+if (databasePool) {
+  databasePool.query("SELECT 1")
+    .then(() => console.log("PASSED - PostgreSQL connected"))
+    .catch((error) =>
+      console.error("FAILED - PostgreSQL connection:", error.message)
+    );
+}
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -950,6 +973,12 @@ async function readFacebookJson(
   return data;
 }
 app.post("/api/stripe/create-checkout-session", async (request, response) => {
+  if (!request.davabridgeSession?.authenticated) {
+    return response.status(401).json({
+      ok: false,
+      error: "Please sign in before purchasing DavaBridge Pro."
+    });
+  }
   if (!stripe) {
     return response.status(503).json({
       ok: false,
@@ -2549,7 +2578,7 @@ function sessionForWebSocketRequest(request) {
 
   const session = activeUserSessions.get(sessionId);
 
-  if (!session || session.expiresAt <= Date.now()) {
+  if (!session || !session.authenticated || session.expiresAt <= Date.now()) {
     return null;
   }
 
@@ -2879,6 +2908,14 @@ websocketServer.on("connection", (socket, request) => {
   }
 
   socket.on("message", async (rawMessage) => {
+    if (
+      !session.authenticated ||
+      session.expiresAt <= Date.now() ||
+      activeUserSessions.get(session.id) !== session
+    ) {
+      socket.close(1008, "Session expired or unauthorised");
+      return;
+    }
     try {
       const command = JSON.parse(rawMessage.toString());
       if (command.type === "connect_tiktok") return await connectTikTok(session.id, socket, command.username, tiktokRuntime);

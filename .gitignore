@@ -12,3 +12,14 @@ old-public-backups/
 old-project-backups/
 old-loose-files/
 old-weird-files/
+
+# DavaBridge local security and backups
+*.bak
+*.backup
+*.backup-*
+*.before-*
+audit-backup-*/
+before-postgres-*/
+before-pwa-security-fix-*/
+davabridge-cookies.txt
+*.pem
