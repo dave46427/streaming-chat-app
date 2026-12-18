@@ -794,6 +794,7 @@ export default function App() {
   const [davabridgeAuthenticated, setDavabridgeAuthenticated] = useState(false);
   const [showVideoStudio, setShowVideoStudio] = useState(false);
   const [davabridgeAuthChecked, setDavabridgeAuthChecked] = useState(false);
+  const [davabridgeEmail, setDavabridgeEmail] = useState("");
   const [davabridgePassword, setDavabridgePassword] = useState("");
   const [davabridgeLoginError, setDavabridgeLoginError] = useState("");
   const [davabridgeLoginBusy, setDavabridgeLoginBusy] = useState(false);
@@ -835,15 +836,20 @@ export default function App() {
     setDavabridgeLoginError("");
 
     try {
-      const response = await fetch("/api/auth/login", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          password: davabridgePassword
-        })
-      });
+      const email = davabridgeEmail.trim().toLowerCase();
+      const response = await fetch(
+        email ? "/api/auth/account-login" : "/api/auth/login",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            email,
+            password: davabridgePassword
+          })
+        }
+      );
 
       const data = await response.json();
 
@@ -865,8 +871,7 @@ export default function App() {
   };
 
   const [startupFinished, setStartupFinished] = useState(() =>
-    localStorage.getItem("davabridge_setup_complete") === "true" ||
-    sessionStorage.getItem("davabridge_setup_complete") === "true" ||
+    
     sessionStorage.getItem("davabridge_setup_in_progress") === "true" ||
     window.location.hash.includes("access_token=")
   );
@@ -908,7 +913,14 @@ export default function App() {
   const themeAccents = { dark: "#7357ff", purple: "#a855f7", blue: "#2563eb", fire: "#f97316", green: "#22c55e", light: "#6366f1" }; const [accentColor, setAccentColor] = useState(() => localStorage.getItem("davabridge_accent") || themeAccents[localStorage.getItem("davabridge_theme") || "dark"]); const changeTheme = (value) => { setTheme(value); const colour = themeAccents[value] || "#7357ff"; setAccentColor(colour); localStorage.setItem("davabridge_theme", value); localStorage.setItem("davabridge_accent", colour); };
   const lightenHex = (hex, amount = 34) => { const value = String(hex || "#7357ff").replace("#", ""); if (!/^[0-9a-f]{6}$/i.test(value)) return "#8b73ff"; const n = parseInt(value, 16); const mix = (v) => Math.min(255, v + amount); return `#${[mix((n >> 16) & 255), mix((n >> 8) & 255), mix(n & 255)].map((v) => v.toString(16).padStart(2, "0")).join("")}`; };
   const lighterAccent = lightenHex(accentColor, 38);
+  const [animationsEnabled, setAnimationsEnabled] = useState(() =>
+    localStorage.getItem("davabridge_animations_enabled") !== "false"
+  );
+  const fireAnimationCSS = `@keyframes davabridgeFire { from { background-position: 0% 100%; } to { background-position: 0% 0%; } }`;
   const themedButtonStyle = {
+    backgroundSize: theme === "fire" ? "100% 220%" : undefined,
+    animation: theme === "fire" && animationsEnabled ? "davabridgeFire 1.4s ease-in-out infinite alternate" : "none",
+
     background: `linear-gradient(180deg, ${lighterAccent} 0%, ${lighterAccent} 12%, ${accentColor} 52%, ${accentColor} 78%, ${lighterAccent} 145%)`,
     color: "white",
     border: `1px solid ${lighterAccent}`,
@@ -1081,9 +1093,6 @@ const [youtubeViewers, setYoutubeViewers] = useState(0); const [facebookConnecte
   }, [sendTarget]);
 
   const [giftAlert, setGiftAlert] = useState(null);
-  const [animationsEnabled, setAnimationsEnabled] = useState(() =>
-    localStorage.getItem("davabridge_animations_enabled") !== "false"
-  );
   const [giftAlertsEnabled, setGiftAlertsEnabled] = useState(() =>
     localStorage.getItem("davabridge_gift_alerts_enabled") !== "false"
   );
@@ -1877,7 +1886,7 @@ if (data.type === "tiktok_gift") {
 
     const connectMixcloud = () => {
     sessionStorage.setItem("davabridge_setup_in_progress", "true");
-    sessionStorage.removeItem("davabridge_setup_complete");
+    
     window.location.href = "/auth/mixcloud";
   };
 
@@ -1911,7 +1920,7 @@ if (data.type === "tiktok_gift") {
   const connectFacebook = () => {
     setFacebookStatus("Opening Facebook login...");
     sessionStorage.setItem("davabridge_setup_in_progress", "true");
-    sessionStorage.removeItem("davabridge_setup_complete");
+    
 
       window.location.href =
       window.location.hostname === "localhost"
@@ -2012,7 +2021,7 @@ if (data.type === "tiktok_gift") {
       cancelled = true;
     };
   }, []);
-  const connectTikTok = () => { tiktokManualDisconnectRef.current = false; sessionStorage.setItem("davabridge_setup_in_progress", "true"); sessionStorage.removeItem("davabridge_setup_complete"); setTiktokStatus("Opening secure TikTok sign-in..."); window.location.href = window.location.hostname === "localhost" ? "http://localhost:3000/auth/tiktok" : "/auth/tiktok"; };
+  const connectTikTok = () => { tiktokManualDisconnectRef.current = false; sessionStorage.setItem("davabridge_setup_in_progress", "true");  setTiktokStatus("Opening secure TikTok sign-in..."); window.location.href = window.location.hostname === "localhost" ? "http://localhost:3000/auth/tiktok" : "/auth/tiktok"; };
   const disconnectTikTok = async () => {
     tiktokManualDisconnectRef.current = true;
     clearTimeout(tiktokReconnectTimerRef.current);
@@ -2065,8 +2074,8 @@ if (data.type === "tiktok_gift") {
     }
   };
 
-  const connectTwitch = () => { sessionStorage.setItem("davabridge_setup_in_progress", "true"); sessionStorage.removeItem("davabridge_setup_complete"); sessionStorage.removeItem("youtube_oauth_pending"); const redirectUri = window.location.origin + "/"; window.location.href = "https://id.twitch.tv/oauth2/authorize" + "?response_type=token" + `&client_id=${TWITCH_CLIENT_ID}` + `&redirect_uri=${encodeURIComponent(redirectUri)}` + "&scope=user%3Aread%3Achat+user%3Awrite%3Achat+channel%3Aread%3Asubscriptions&force_verify=true"; };
-  const connectYouTube = () => { sessionStorage.setItem("davabridge_setup_in_progress", "true"); sessionStorage.removeItem("davabridge_setup_complete"); const state = crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`; sessionStorage.setItem("youtube_oauth_pending", "true"); sessionStorage.setItem("youtube_oauth_state", state); const params = new URLSearchParams({ client_id: YOUTUBE_CLIENT_ID, redirect_uri: getYouTubeRedirectUri(), response_type: "token", scope: YOUTUBE_SCOPE, include_granted_scopes: "true", state, prompt: "consent" }); window.location.href = `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`; };
+  const connectTwitch = () => { sessionStorage.setItem("davabridge_setup_in_progress", "true");  sessionStorage.removeItem("youtube_oauth_pending"); const redirectUri = window.location.origin + "/"; window.location.href = "https://id.twitch.tv/oauth2/authorize" + "?response_type=token" + `&client_id=${TWITCH_CLIENT_ID}` + `&redirect_uri=${encodeURIComponent(redirectUri)}` + "&scope=user%3Aread%3Achat+user%3Awrite%3Achat+channel%3Aread%3Asubscriptions&force_verify=true"; };
+  const connectYouTube = () => { sessionStorage.setItem("davabridge_setup_in_progress", "true");  const state = crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`; sessionStorage.setItem("youtube_oauth_pending", "true"); sessionStorage.setItem("youtube_oauth_state", state); const params = new URLSearchParams({ client_id: YOUTUBE_CLIENT_ID, redirect_uri: getYouTubeRedirectUri(), response_type: "token", scope: YOUTUBE_SCOPE, include_granted_scopes: "true", state, prompt: "consent" }); window.location.href = `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`; };
   const disconnectYouTube = () => { sessionStorage.removeItem("youtube_access_token"); sessionStorage.removeItem("youtube_oauth_pending"); sessionStorage.removeItem("youtube_oauth_state"); setYoutubeConnected(false); setYoutubeLiveChatId(""); setYoutubeStatus("Not connected"); clearTimeout(youtubePollTimerRef.current); };
   const chooseChannel = () => { try { const saved = saveTwitchChannel(twitchChannel); setTwitchChannel(saved); setActiveChannel(saved); setMessages([]); setTwitchStatus(`Channel saved: ${saved}. Connecting...`); } catch (error) { setTwitchStatus(error.message); } };
 
@@ -2848,6 +2857,10 @@ const canSend = Boolean(chatInput.trim()) && (
       </main>
     );
   }
+  if (!startupFinished) {
+    return <StartupScreen onContinue={() => setStartupFinished(true)} onSkipSetup={() => { localStorage.setItem("davabridge_setup_complete", "true"); sessionStorage.setItem("davabridge_setup_complete", "true"); sessionStorage.removeItem("davabridge_setup_in_progress"); setStartupFinished(true); setSetupComplete(true); }} />;
+  }
+
   if (!davabridgeAuthChecked) {
     return (
       <main style={{ minHeight: "100vh", display: "grid", placeItems: "center", background: "#080c18", color: "white" }}>
@@ -2897,9 +2910,21 @@ const canSend = Boolean(chatInput.trim()) && (
           <h1 style={{ margin: "10px 0" }}>Welcome back</h1>
 
           <p style={{ color: "#94a3b8", marginBottom: 24 }}>
-            Enter your password to unlock DavaBridge.
+            Sign in with your DavaBridge email and password.
           </p>
 
+          <label htmlFor="davabridge-email" style={{ display: "block", textAlign: "left", marginBottom: 7, color: "#cbd5e1", fontWeight: 700 }}>
+            Email (optional for existing login)
+          </label>
+          <input
+            id="davabridge-email"
+            type="email"
+            autoComplete="email"
+            value={davabridgeEmail}
+            onChange={(event) => setDavabridgeEmail(event.target.value)}
+            placeholder="you@example.com"
+            style={{ width: "100%", boxSizing: "border-box", padding: "14px", borderRadius: 12, border: "1px solid rgba(167,139,250,.45)", background: "#070d1b", color: "white", fontSize: "1rem", marginBottom: 16 }}
+          />
           <label
             htmlFor="davabridge-password"
             style={{
@@ -2958,16 +2983,13 @@ const canSend = Boolean(chatInput.trim()) && (
               opacity: !davabridgePassword || davabridgeLoginBusy ? .6 : 1
             }}
           >
-            {davabridgeLoginBusy ? "UNLOCKING..." : "UNLOCK DAVABRIDGE"}
+            {davabridgeLoginBusy ? "UNLOCKING..." : "SIGN IN"}
           </button>
         </form>
       </main>
     );
   }
 
-  if (!startupFinished) {
-    return <StartupScreen onContinue={() => setStartupFinished(true)} onSkipSetup={() => { localStorage.setItem("davabridge_setup_complete", "true"); sessionStorage.setItem("davabridge_setup_complete", "true"); sessionStorage.removeItem("davabridge_setup_in_progress"); setStartupFinished(true); setSetupComplete(true); }} />;
-  }
 
   if (!ageVerified) return (
     <main style={{ minHeight: "100vh", display: "grid", placeItems: "center", padding: 20, boxSizing: "border-box", background: "radial-gradient(circle at 50% 10%, rgba(124,58,237,.28), transparent 34%), linear-gradient(145deg, #070912 0%, #0b1020 48%, #080b16 100%)", color: "white", fontFamily: "Arial, sans-serif" }}>
@@ -3334,13 +3356,12 @@ const connectAll = async () => {
 
     await Promise.allSettled(connectionChecks);
 
-    setShowLiveChat(true);
+    setShowLiveChat(false);
   };
   const openConnections = () => {
-    localStorage.removeItem("davabridge_setup_complete");
-    sessionStorage.removeItem("davabridge_setup_complete");
-    sessionStorage.setItem("davabridge_setup_in_progress", "true");
-    setSetupComplete(false);
+    // Preserve completed setup when managing connections.
+    
+    // Keep completed setup unchanged.
     setShowLiveChat(false);
   };
 const homeCard = {
@@ -3381,6 +3402,7 @@ const homeCard = {
       fontFamily: "Arial, sans-serif",
       fontSize: largeText ? "125%" : "100%",
     }}>
+      <style>{fireAnimationCSS}</style>
       <section style={homeCard}>
         <button type="button" onClick={() => setShowVideoStudio(!showVideoStudio)} style={{ width: "100%", padding: 16, marginBottom: 16, background: "#ea580c", color: "white", border: 0, borderRadius: 12, cursor: "pointer" }}>{showVideoStudio ? "CLOSE VIDEO STUDIO" : "VIDEO SETUP"}</button>
         {showVideoStudio && <VideoStudio />}
@@ -3394,15 +3416,16 @@ const homeCard = {
             DAVABRIDGE
           </p>
           <h1 style={{ margin: "0 0 12px", fontSize: "clamp(1.8rem, 5vw, 3rem)", lineHeight: 1.2 }}>
-            All your chats. One place.
+            Settings
           </h1>
           <p style={{ margin: "0 auto", maxWidth: 520, textAlign: "center", color: theme === "light" ? "#475569" : "#b8c5db", lineHeight: 1.65, fontSize: "1.05rem" }}>
-            Connect your platforms and bring your communities together.
+            Manage your platform connections and preferences.
           </p>
         </header>
 
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 14, marginBottom: 18 }}>
-          <button type="button" onClick={connectAll} style={{ ...themedButtonStyle, width: "100%", padding: "17px 20px", fontSize: "1rem" }}>
+          <section style={{padding:20,marginBottom:20,borderRadius:18,background:"#111827"}}><h2>Platform Connections</h2>{[["Twitch",twitchConnected],["YouTube",youtubeConnected],["TikTok",tiktokConnected],["Facebook",facebookConnected],["Kick",kickConnected],["Mixcloud",mixcloudConnected]].map(([n,c])=><div key={n} style={{display:"flex",justifyContent:"space-between",padding:10}}><strong>{n}</strong><button type="button" onClick={({Twitch:connectTwitch,YouTube:connectYouTube,TikTok:connectTikTok,Facebook:connectFacebook,Kick:connectKick,Mixcloud:connectMixcloud})[n]} style={{...secondaryButtonStyle,padding:"7px 12px"}}>{c?"RECONNECT":"CONNECT"}</button><span style={{color:c?"#4ade80":"#f87171"}}>{c?"Connected":"Not connected"}</span></div>)}</section>
+<button type="button" className={animationsEnabled ? `davabridge-${theme}-button` : ""} onClick={connectAll} style={{ ...themedButtonStyle, width: "100%", padding: "17px 20px", fontSize: "1rem" }}>
             {t("connectAll")}
           </button>
           <button type="button" onClick={() => setShowLiveChat(true)} style={secondaryButtonStyle}>
@@ -3897,7 +3920,7 @@ const homeCard = {
                 </div>
               </div>
             </fieldset></details>
-            <button type="button" onClick={openConnections} style={secondaryButtonStyle}>MANAGE PLATFORM CONNECTIONS</button>
+            
           </div>
         </details>
       </section>

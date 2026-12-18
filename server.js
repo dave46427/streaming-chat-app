@@ -2,6 +2,8 @@ import "dotenv/config";
 import express from "express";
 import Stripe from "stripe";
 import pg from "pg";
+import { findDavaBridgeAccount, registerDavaBridgeAccount, authenticateDavaBridgeAccount } from "./account-store.js";
+import { hashAccountPassword, verifyAccountPassword } from "./account-password.js";
 
 const databasePool = process.env.DATABASE_URL
   ? new pg.Pool({
@@ -156,6 +158,7 @@ function createUserSession() {
   const session = {
     id: sessionId,
     userId: crypto.randomUUID(),
+    accountId: null,
     createdAt: now,
     lastSeenAt: now,
     expiresAt: now + DAVABRIDGE_SESSION_MAX_AGE_MS,
@@ -724,6 +727,167 @@ app.get("/api/auth/status", (request, response) => {
   });
 });
 
+app.post("/api/auth/register", async (request, response) => {
+  if (
+    process.env.DAVABRIDGE_REGISTRATION_ENABLED !== "true" ||
+    !databasePool
+  ) {
+    return response.status(503).json({
+      ok: false,
+      error: "Account registration is not available yet."
+    });
+  }
+
+  if (!request.davabridgeSession?.authenticated) {
+    return response.status(401).json({
+      ok: false,
+      error: "Sign in before registering an account."
+    });
+  }
+
+  const session = request.davabridgeSession;
+  const now = Date.now();
+
+  if (Number(session.registrationLockedUntil || 0) > now) {
+    return response.status(429).json({
+      ok: false,
+      error: "Please wait before trying again."
+    });
+  }
+
+  session.registrationLockedUntil = now + 60000;
+
+  const email = String(request.body?.email || "").trim().toLowerCase();
+  const password = request.body?.password;
+
+  if (
+    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
+    email.length > 254 ||
+    typeof password !== "string" ||
+    password.length < 12 ||
+    password.length > 200
+  ) {
+    return response.status(400).json({
+      ok: false,
+      error: "Enter a valid email and password of 12 to 200 characters."
+    });
+  }
+
+  try {
+    const existing = await findDavaBridgeAccount(databasePool, email);
+
+    if (existing) {
+      return response.status(409).json({
+        ok: false,
+        error: "Account already exists."
+      });
+    }
+
+    const passwordHash = await hashAccountPassword(password);
+    const account = await registerDavaBridgeAccount(
+      databasePool,
+      email,
+      passwordHash
+    );
+
+    return response.status(201).json({
+      ok: true,
+      userId: account.id,
+      email: account.email
+    });
+  } catch (error) {
+    if (error?.code === "23505") {
+      return response.status(409).json({
+        ok: false,
+        error: "Account already exists."
+      });
+    }
+
+    console.error("Account registration failed:", error.message);
+
+    return response.status(500).json({
+      ok: false,
+      error: "Registration failed."
+    });
+  }
+});
+
+app.post("/api/auth/account-login", async (request, response) => {
+  if (!databasePool) {
+    return response.status(503).json({
+      ok: false,
+      error: "Account login is unavailable."
+    });
+  }
+
+  const session = request.davabridgeSession;
+  const now = Date.now();
+
+  if (Number(session.loginLockedUntil || 0) > now) {
+    return response.status(429).json({
+      ok: false,
+      error: "Too many attempts. Please wait five minutes."
+    });
+  }
+
+  const email = String(request.body?.email || "").trim().toLowerCase();
+  const password = request.body?.password;
+
+  if (
+    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
+    email.length > 254 ||
+    typeof password !== "string" ||
+    password.length > 200
+  ) {
+    return response.status(400).json({
+      ok: false,
+      error: "Enter a valid email and password."
+    });
+  }
+
+  try {
+    const account = await authenticateDavaBridgeAccount(
+      databasePool,
+      email,
+      password
+    );
+
+    if (!account) {
+      session.failedLoginAttempts =
+        Number(session.failedLoginAttempts || 0) + 1;
+
+      if (session.failedLoginAttempts >= 5) {
+        session.failedLoginAttempts = 0;
+        session.loginLockedUntil = now + 5 * 60 * 1000;
+      }
+
+      return response.status(401).json({
+        ok: false,
+        error: "Invalid email or password."
+      });
+    }
+
+    session.accountId = account.id;
+    session.authenticated = true;
+    session.failedLoginAttempts = 0;
+    session.loginLockedUntil = 0;
+
+    return response.json({
+      ok: true,
+      authenticated: true,
+      accountId: account.id,
+      email: account.email
+    });
+  } catch (error) {
+    console.error("Account login failed:", error.message);
+
+    return response.status(500).json({
+      ok: false,
+      error: "Account login failed."
+    });
+  }
+});
+
 app.post("/api/auth/login", (request, response) => {
   const session = request.davabridgeSession;
   const now = Date.now();
@@ -777,7 +941,7 @@ app.post("/api/auth/login", (request, response) => {
 });
 
 app.post("/api/auth/logout", (request, response) => {
-  request.davabridgeSession.authenticated = false;
+  request.davabridgeSession.authenticated = false; request.davabridgeSession.accountId = null;
 
   response.json({
     ok: true,
