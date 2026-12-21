@@ -2462,7 +2462,7 @@ app.get("/auth/tiktok", (request, response) => {
   loginUrl.searchParams.set("response_type", "code");
   loginUrl.searchParams.set(
     "scope",
-    "user.info.basic,user.info.profile"
+    "user.info.basic"
   );
   loginUrl.searchParams.set("redirect_uri", TIKTOK_REDIRECT_URI);
   loginUrl.searchParams.set("state", state);
