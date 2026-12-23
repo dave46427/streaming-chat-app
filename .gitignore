@@ -23,3 +23,5 @@ before-postgres-*/
 before-pwa-security-fix-*/
 davabridge-cookies.txt
 *.pem
+
+.env.*
